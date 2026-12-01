@@ -1,0 +1,10 @@
+config.txt
+*.class
+*.jar
+out/
+build/
+dist/
+nbproject/private/
+.idea/
+*.iml
+.vscode/
