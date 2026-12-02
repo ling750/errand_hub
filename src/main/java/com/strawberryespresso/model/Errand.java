@@ -1,0 +1,50 @@
+package com.strawberryespresso.model;
+
+/** One errand posted by a Requester and optionally accepted by a Runner. */
+public class Errand {
+
+    // Errand lifecycle statuses
+    public static final String STATUS_PENDING = "Pending";
+    public static final String STATUS_ACCEPTED = "Accepted";
+    public static final String STATUS_CONFIRMED = "Confirmed";
+    public static final String STATUS_IN_PROGRESS = "In Progress";
+    public static final String STATUS_COMPLETED = "Completed";
+
+    private String errandId;
+    private String requesterId;
+    private String runnerId;      // null/empty while unassigned
+    private String category;      // e.g. Parcel pickup, Food pickup, Grocery, Item delivery, Queuing
+    private String description;
+    private String pickupLocation;
+    private String dropoffLocation;
+    private String deadline;      // yyyy-MM-dd HH:mm
+    private double payment;       // agreed amount, simulated
+    private String status;
+
+    public Errand(String errandId, String requesterId, String category, String description,
+                  String pickupLocation, String dropoffLocation, String deadline, double payment) {
+        this.errandId = errandId;
+        this.requesterId = requesterId;
+        this.category = category;
+        this.description = description;
+        this.pickupLocation = pickupLocation;
+        this.dropoffLocation = dropoffLocation;
+        this.deadline = deadline;
+        this.payment = payment;
+        this.status = STATUS_PENDING;
+    }
+
+    public String getErrandId() { return errandId; }
+    public String getRequesterId() { return requesterId; }
+    public String getRunnerId() { return runnerId; }
+    public String getCategory() { return category; }
+    public String getDescription() { return description; }
+    public String getPickupLocation() { return pickupLocation; }
+    public String getDropoffLocation() { return dropoffLocation; }
+    public String getDeadline() { return deadline; }
+    public double getPayment() { return payment; }
+    public String getStatus() { return status; }
+
+    public void setRunnerId(String runnerId) { this.runnerId = runnerId; }
+    public void setStatus(String status) { this.status = status; }
+}

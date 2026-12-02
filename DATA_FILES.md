@@ -1,0 +1,57 @@
+# Data File Formats — Campus Errand Hub
+
+All data is stored in plain text files using `|` as field separator (any `|` inside a field is stored as `/`). Every file is loaded at startup and fully rewritten after each change. Empty files mean no records.
+
+## data/users.txt — one line per user
+
+| Field | Meaning |
+|---|---|
+| userId | login id, unique |
+| name | display name |
+| password | stored as entered (MVP; no hashing — noted in report challenges) |
+| userType | `RQ` = Requester object, `RN` = Runner object |
+| activeRole | `REQUESTER` or `RUNNER` — which dashboard is active (role switching) |
+| available | `1`/`0`, only meaningful when userType is `RN` |
+| baseLocation | campus landmark used for matching proximity |
+
+Example: `elin|Elin Lim|pass123|RN|RUNNER|1|UM Post Office`
+
+## data/errands.txt — one line per errand
+
+| Field | Meaning |
+|---|---|
+| errandId | `E` + zero-padded number, e.g. `E001` |
+| requesterId | who posted it |
+| runnerId | assigned runner, empty while Pending |
+| category | e.g. Parcel pickup, Food pickup, Grocery, Item delivery, Queuing |
+| description | free text |
+| pickupLocation | free text (campus location) |
+| dropoffLocation | free text (campus location) |
+| deadline | `yyyy-MM-dd HH:mm` |
+| payment | offered amount in RM |
+| status | `Pending` / `Accepted` / `Confirmed` / `In Progress` / `Completed` — `Confirmed` means the requester approved the runner's acceptance |
+
+## data/ratings.txt — one line per rating
+
+| Field | Meaning |
+|---|---|
+| errandId | which completed errand it rates |
+| runnerId | runner being rated |
+| stars | integer 1–5 |
+| comment | free text |
+
+## data/payments.txt — one line per payment
+
+| Field | Meaning |
+|---|---|
+| errandId | the errand being paid for |
+| requesterId | payer |
+| runnerId | payee |
+| amount | RM, agreed directly between the two (simulated) |
+| status | `Unpaid` / `Paid` |
+
+## Other files
+
+- **config.txt** — `API_KEY=...` and `API_ENDPOINT=...` (gitignored; real key never committed; evaluators copy `config.example.txt`).
+- **ai_log.txt** — timestamped log of every AI prompt and reply shown to a user (appended, never cleared).
+- **reports/report_<userId>.txt** — generated runner earnings reports.
