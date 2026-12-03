@@ -183,16 +183,8 @@ public class RequesterDashboard {
         final TextField description = new TextField();
         final String[] pickupValue = {null};
         final String[] dropoffValue = {null};
-        final String[] hourValue = {null};
-        final String[] minuteValue = {null};
         final javafx.scene.control.DatePicker date = new javafx.scene.control.DatePicker();
-        final javafx.scene.control.MenuButton hour = Picker.stringPicker("Hour",
-                new String[]{"07", "08", "09", "10", "11", "12", "13", "14", "15", "16",
-                        "17", "18", "19", "20", "21", "22"},
-                value -> hourValue[0] = value);
-        final javafx.scene.control.MenuButton minute = Picker.stringPicker("Minute",
-                new String[]{"00", "15", "30", "45"},
-                value -> minuteValue[0] = value);
+        final TimePicker time = new TimePicker();
         final TextField payment = new TextField();
         private final Label number;
         private final Runnable onRemove;
@@ -230,7 +222,7 @@ public class RequesterDashboard {
             remove.setOnAction(ev -> onRemove.run());
 
             HBox deadlineRow = new HBox(8);
-            deadlineRow.getChildren().addAll(date, hour, minute);
+            deadlineRow.getChildren().addAll(date, time.getRoot());
 
             root.getStyleClass().add("errand-row");
             root.getChildren().addAll(number, category, description, pickup, dropoff,
@@ -242,12 +234,12 @@ public class RequesterDashboard {
             number.setText("Errand " + index);
         }
 
-        /** Deadline as yyyy-MM-dd HH:mm; null when date or time not chosen yet. */
+        /** Deadline as yyyy-MM-dd HH:mm; null when no date chosen yet. */
         String deadlineText() {
-            if (date.getValue() == null || hourValue[0] == null || minuteValue[0] == null) {
+            if (date.getValue() == null) {
                 return null;
             }
-            return date.getValue() + " " + hourValue[0] + ":" + minuteValue[0];
+            return date.getValue() + " " + time.timeText();
         }
 
         /** Parses the payment field; -1 lets the facade reject it with its message. */

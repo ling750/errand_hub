@@ -149,11 +149,21 @@ public class RunnerDashboard {
         content.getChildren().clear();
         content.getChildren().add(title("Browse open errands"));
         Errand[] open = hub.browseOpenErrands();
-        if (open.length == 0) {
+        // a runner can't accept their own errands, so don't show them here
+        int n = 0;
+        for (int i = 0; i < open.length; i++) {
+            if (!user.getUserId().equals(open[i].getRequesterId())) n++;
+        }
+        Errand[] browsable = new Errand[n];
+        int k = 0;
+        for (int i = 0; i < open.length; i++) {
+            if (!user.getUserId().equals(open[i].getRequesterId())) browsable[k++] = open[i];
+        }
+        if (browsable.length == 0) {
             content.getChildren().add(muted("Nothing open right now. Check back later."));
             return;
         }
-        for (Errand e : open) {
+        for (Errand e : browsable) {
             VBox row = browseRow(e);
             content.getChildren().add(row);
         }
