@@ -8,4 +8,5 @@ nbproject/private/
 .idea/
 *.iml
 .vscode/
-.ilmucode/
+.ilmucode/target/
+ai_log.txt

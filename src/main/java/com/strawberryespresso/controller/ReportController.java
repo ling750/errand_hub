@@ -7,8 +7,8 @@ import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.Runner;
 
 /**
- * Generates text reports and saves them to files (course requirement:
- * generated reports must be saved to file).
+ * Generates text reports and saves them to files, so results can be kept
+ * and printed independently of the app.
  */
 public class ReportController {
 

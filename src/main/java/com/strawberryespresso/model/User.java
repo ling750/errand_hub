@@ -1,7 +1,7 @@
 package com.strawberryespresso.model;
 
 /**
- * Abstract parent for all users (mandatory inheritance hierarchy).
+ * Abstract parent for all users.
  * One account holds BOTH roles; activeRole records which dashboard
  * is currently active. Subclasses override getDashboardSummary()
  * and createSwappedRole().

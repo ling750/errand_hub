@@ -1,2 +1,3 @@
 API_KEY=YOUR_API_KEY_HERE
-API_ENDPOINT=https://api.example.com/v1/chat
+API_ENDPOINT=https://api.ilmu.ai/v1/chat/completions
+MODEL=ilmu-mini-v3.3

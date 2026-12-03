@@ -1,21 +1,25 @@
 package com.strawberryespresso.controller;
 
+import com.strawberryespresso.ai.AIHelper;
+import com.strawberryespresso.ai.AIServiceException;
 import com.strawberryespresso.exception.BusinessRuleException;
 import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.model.MatchResult;
 import com.strawberryespresso.model.Payment;
+import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.User;
 
 /**
  * Facade over the controllers implementing the 10-step errand workflow with
- * enforced business rules. The console menu (Phase 4) and GUI (Phase 4) both
- * call ONLY this class, keeping them thin clients of the Java backend.
+ * enforced business rules. The console menu and GUI both call ONLY this
+ * class, keeping them thin clients of the Java backend.
  *
- * Workflow: create -> (planner: Phase 3) -> match -> accept -> requester
- * confirm -> runner start -> runner complete -> payment -> rating.
+ * Workflow: create -> planner (AI, cross-checked) -> match (deterministic
+ * score + AI explanation) -> accept -> requester confirm -> runner start ->
+ * runner complete -> payment -> rating.
  */
 public class ErrandHubService {
 
@@ -24,6 +28,8 @@ public class ErrandHubService {
     private final RatingController ratings;
     private final PaymentController payments;
     private final MatchingService matching;
+    private final AIHelper ai;           // null when AI is unavailable (fallback mode)
+    private final PlannerService planner;
 
     public ErrandHubService() {
         users = new UserController();
@@ -31,6 +37,20 @@ public class ErrandHubService {
         ratings = new RatingController();
         payments = new PaymentController();
         matching = new MatchingService(users, errands, ratings);
+
+        AIHelper helper = null;
+        try {
+            helper = new AIHelper();
+        } catch (AIServiceException e) {
+            System.out.println("[AI] " + e.getMessage());
+        }
+        ai = helper;
+        planner = ai == null ? null : new PlannerService(ai, errands);
+    }
+
+    /** True when the AI service is configured; false = fallback mode. */
+    public boolean isAiAvailable() {
+        return ai != null;
     }
 
     // ---- step 0: account management ----
@@ -72,7 +92,26 @@ public class ErrandHubService {
         return users.setAvailability(userId, available);
     }
 
-    // ---- steps 1-2: create errand (planner comes in Phase 3) ----
+    // ---- steps 1-2: create errand, then AI planner ----
+
+    /**
+     * Intelligent Errand Planner: builds an AI-suggested order for the
+     * requester's open errands, then cross-checks it deterministically
+     * (deadlines + CampusMap walking times) before returning it. Always
+     * returns a usable schedule; in AI fallback mode the order is
+     * deadline-first and the schedule is flagged as fallback.
+     */
+    public PlannerSchedule planMyErrands(String requesterId) {
+        Errand[] open = myOpenErrandsInternal(requesterId);
+        if (ai == null) {
+            PlannerSchedule fallback = new PlannerService(null, errands).planErrands(open);
+            return new PlannerSchedule(fallback.getOrderedErrandIds(),
+                    fallback.getEstimatedHours(), fallback.getConflictFlags(),
+                    fallback.getErrandCount(), fallback.getConflictCount(),
+                    "[Fallback mode] Ordered by deadline (AI unavailable).");
+        }
+        return planner.planErrands(open);
+    }
 
     public Errand createErrand(String requesterId, String category, String description,
                                String pickup, String dropoff, String deadline,
@@ -105,12 +144,89 @@ public class ErrandHubService {
         return errands.create(requesterId, category, description, pickup, dropoff, deadline, payment);
     }
 
-    // ---- steps 3-4: matching (deterministic; AI rewrites explanations in Phase 3) ----
+    // ---- steps 3-4: matching (deterministic scoring; AI adds explanation) ----
 
+    /**
+     * Smart Runner Matching: deterministic weighted scores decide the
+     * ranking; when AI is available, AIHelper rewrites each runner's
+     * explanation in friendlier language (score/rank are never AI's).
+     */
     public MatchResult[] recommendRunners(String errandId) throws ErrandNotFoundException {
         Errand e = errands.findById(errandId);
         if (e == null) throw new ErrandNotFoundException(errandId);
-        return matching.rankRunners(e);
+        MatchResult[] ranked = matching.rankRunners(e);
+        if (ai != null && ranked.length > 0) {
+            rewriteExplanations(e, ranked);
+        }
+        return ranked;
+    }
+
+    /** Asks the LLM to rewrite the deterministic explanations; AI failure
+     *  is non-fatal — the original explanations stay. */
+    private void rewriteExplanations(Errand e, MatchResult[] ranked) {
+        StringBuilder facts = new StringBuilder();
+        for (int i = 0; i < ranked.length; i++) {
+            facts.append(i + 1).append(". ").append(ranked[i].getRunner().getName())
+                 .append(" (match score ").append(ranked[i].getScore())
+                 .append("/100): ").append(ranked[i].getExplanation()).append('\n');
+        }
+        String prompt = "For a campus errand (" + e.getDescription() + ", from "
+                + e.getPickupLocation() + " to " + e.getDropoffLocation()
+                + ") these runners were scored by our system:\n" + facts
+                + "For each runner above, in the same order, reply with exactly one line: "
+                + "RunnerName: reason\n"
+                + "where reason is one short friendly sentence explaining the match "
+                + "(mention score, availability, distance or rating). Output nothing else.";
+
+        try {
+            String reply = ai.ask(prompt);
+            for (int i = 0; i < ranked.length; i++) {
+                String reason = extractReasonFor(reply, ranked[i].getRunner().getName());
+                if (reason != null && !reason.isEmpty()) {
+                    ranked[i].setExplanation(reason);
+                }
+            }
+        } catch (AIServiceException ex) {
+            // AI wording is optional; keep the deterministic explanations
+        }
+    }
+
+    /**
+     * Tolerant extraction (String methods only): finds the runner's name in
+     * the reply and takes the text after the following colon, trimmed of
+     * JSON punctuation. Handles plain lines and JSON arrays of strings.
+     */
+    private String extractReasonFor(String reply, String runnerName) {
+        int nameIdx = reply.indexOf(runnerName);
+        if (nameIdx < 0) return null;
+        int colon = reply.indexOf(':', nameIdx + runnerName.length());
+        if (colon < 0) return null;
+        int end = colon + 1;
+        while (end < reply.length()) {
+            char c = reply.charAt(end);
+            if (c == '"' || c == '\n') break;
+            end++;
+        }
+        String reason = reply.substring(colon + 1, end).trim();
+        // strip trailing JSON separators and quotes
+        while (reason.length() > 0 && ",]\"".indexOf(reason.charAt(reason.length() - 1)) >= 0) {
+            reason = reason.substring(0, reason.length() - 1).trim();
+        }
+        return reason;
+    }
+
+    private Errand[] myOpenErrandsInternal(String requesterId) {
+        Errand[] mine = errands.findByRequester(requesterId);
+        int n = 0;
+        for (int i = 0; i < mine.length; i++) {
+            if (Errand.STATUS_PENDING.equals(mine[i].getStatus())) n++;
+        }
+        Errand[] open = new Errand[n];
+        int k = 0;
+        for (int i = 0; i < mine.length; i++) {
+            if (Errand.STATUS_PENDING.equals(mine[i].getStatus())) open[k++] = mine[i];
+        }
+        return open;
     }
 
     // ---- step 5: runner accepts ----
@@ -120,7 +236,7 @@ public class ErrandHubService {
         Errand e = requireErrand(errandId);
         User runner = users.findById(runnerId);
         if (runner == null) throw new BusinessRuleException("Runner not found: " + runnerId);
-        if (runner.isRunnerRoleActive() == false) {
+        if (!runner.isRunnerRoleActive()) {
             throw new BusinessRuleException(
                     "You are currently in Requester mode. Switch to Runner role to accept errands.");
         }

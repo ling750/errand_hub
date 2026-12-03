@@ -12,8 +12,9 @@ import java.time.format.DateTimeFormatter;
  * Weights (sum 100):
  *   availability 25, workload 20, proximity 25, urgency 10,
  *   deadline compatibility 10, rating history 10.
- * Produces a ranked runner list with a plain-language explanation per runner;
- * Phase 3 lets AIHelper rewrite explanations in friendlier language.
+ * Produces a ranked runner list with a plain-language explanation per
+ * runner; ErrandHubService may then have AIHelper rewrite the explanations
+ * in friendlier language (scores and ranking are never AI-decided).
  */
 public class MatchingService {
 
@@ -38,7 +39,7 @@ public class MatchingService {
         return rankRunners(errand, users.getAllRunners());
     }
 
-    /** Overload taking the runner list (avoids a controller dependency cycle). */
+    /** Overload taking the runner list directly (avoids a controller dependency cycle). */
     public MatchResult[] rankRunners(Errand errand, Runner[] runners) {
         MatchResult[] temp = new MatchResult[runners.length];
         int n = 0;

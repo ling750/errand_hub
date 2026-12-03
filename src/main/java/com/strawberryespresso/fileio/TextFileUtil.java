@@ -8,7 +8,7 @@ import java.io.IOException;
 
 /**
  * Shared .txt reading/writing helpers. All persistence goes through
- * plain text files with a documented format (course requirement).
+ * plain text files with a documented format (see DATA_FILES.md).
  */
 public final class TextFileUtil {
 

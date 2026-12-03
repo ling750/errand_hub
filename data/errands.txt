@@ -1,1 +1,4 @@
 E001|yihan|elin|Parcel pickup|Collect parcel from UM post office|UM Post Office|KTDI|2026-12-10 17:00|5.0|Completed
+E002|yihan||Food pickup|Lunch box from Perdanaasiswa cafeteria|Perdanaasiswa|KTDI|2026-12-10 13:00|4.0|Pending
+E003|yihan||Printing|Print thesis chapter at DTC print shop|DTC|KTDI|2026-12-10 12:00|3.0|Pending
+E004|yihan||Grocery|Snacks from the Varsity Mall mini market|Varsity Mall|KTDI|2026-12-10 17:00|6.0|Pending

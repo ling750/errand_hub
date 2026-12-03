@@ -6,12 +6,15 @@ import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.model.MatchResult;
+import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.User;
 
 /**
  * Entry point for Campus Errand Hub (Track 5, Team Strawberry Espresso).
- * Phase 2: demonstrates the full 10-step workflow plus every custom
- * exception being caught safely. Console menu and GUI arrive in Phase 4.
+ * Runs the 10-step workflow end to end with sample users, shows the
+ * Intelligent Errand Planner and AI-enhanced matching explanations, then
+ * deliberately triggers every custom exception to demonstrate they are
+ * caught safely. First run seeds the data files; later runs reload them.
  */
 public class Main {
 
@@ -22,16 +25,58 @@ public class Main {
         System.out.println("=========================================");
 
         ErrandHubService hub = new ErrandHubService();
-        boolean fresh = hub.myPostedErrands("yihan").length == 0; // demo seed user absent?
+        boolean fresh = hub.myPostedErrands("yihan").length == 0; // seed user not loaded yet
 
         if (fresh) {
             demoFullWorkflow(hub);
+            demoPlanner(hub);
             demoExceptions(hub);
             System.out.println();
             System.out.println("Sample data written to data/*.txt - run again to see it reload.");
         } else {
             System.out.println("Loaded from .txt: " + hub.browseOpenErrands().length + " open errand(s).");
             System.out.println("(Delete the data/ folder to rerun the full demo.)");
+        }
+    }
+
+    /**
+     * Intelligent Errand Planner demo: posts several errands, asks the AI
+     * for an execution order, and shows the backend's cross-checked result.
+     */
+    private static void demoPlanner(ErrandHubService hub) {
+        System.out.println();
+        System.out.println("=== INTELLIGENT ERRAND PLANNER (AI + backend cross-check) ===");
+        try {
+            hub.createErrand("yihan", "Food pickup",
+                    "Lunch box from Perdanaasiswa cafeteria", "Perdanaasiswa", "KTDI",
+                    "2026-12-10 13:00", 4.00);
+            hub.createErrand("yihan", "Printing",
+                    "Print thesis chapter at DTC print shop", "DTC", "KTDI",
+                    "2026-12-10 12:00", 3.00);
+            hub.createErrand("yihan", "Grocery",
+                    "Snacks from the Varsity Mall mini market", "Varsity Mall", "KTDI",
+                    "2026-12-10 17:00", 6.00);
+
+            PlannerSchedule plan = hub.planMyErrands("yihan");
+            System.out.println("AI mode: " + (hub.isAiAvailable() ? "ONLINE" : "FALLBACK"));
+            if (plan.getAiSummary() != null) {
+                System.out.println("AI reasoning: " + plan.getAiSummary());
+            }
+            System.out.println("Recommended order (cross-checked by backend):");
+            for (int i = 0; i < plan.getErrandCount(); i++) {
+                System.out.println("    " + (i + 1) + ". " + plan.getOrderedErrandIds()[i]
+                        + "  (~" + String.format("%.1f", plan.getEstimatedHours()[i]) + " h)");
+            }
+            if (plan.getConflictCount() == 0) {
+                System.out.println("No deadline conflicts detected.");
+            } else {
+                for (int i = 0; i < plan.getConflictCount(); i++) {
+                    System.out.println("    [!] " + plan.getConflictFlags()[i]);
+                }
+            }
+            System.out.println("Every AI reply for this plan is logged to ai_log.txt.");
+        } catch (InvalidInputException | BusinessRuleException ex) {
+            System.out.println("Planner demo skipped: " + ex.getMessage());
         }
     }
 
@@ -49,11 +94,11 @@ public class Main {
             Errand e = hub.createErrand("yihan", "Parcel pickup",
                     "Collect parcel from UM post office", "UM Post Office", "KTDI",
                     "2026-12-10 17:00", 5.00);
-            System.out.println("[2] Created errand " + e.getErrandId() + " (Planner arrives in Phase 3)");
+            System.out.println("[2] Created errand " + e.getErrandId());
 
-            // steps 3-4: matching ranks runners
+            // steps 3-4: matching ranks runners (deterministic score, AI explanation)
             MatchResult[] ranked = hub.recommendRunners(e.getErrandId());
-            System.out.println("[3] Recommended runners (deterministic scoring):");
+            System.out.println("[3] Recommended runners (score by backend, wording by AI):");
             for (int i = 0; i < ranked.length; i++) {
                 System.out.println("    " + (i + 1) + ". " + ranked[i].getRunner().getName()
                         + "  score " + ranked[i].getScore());
@@ -91,7 +136,6 @@ public class Main {
             System.out.println("[10] yihan switched role, now: " + swapped.getDashboardSummary());
             hub.switchRole("yihan"); // switch back for a clean state
         } catch (InvalidInputException | BusinessRuleException | ErrandNotFoundException ex) {
-            // should not happen in the happy path; kept for compile safety
             System.out.println("Unexpected: " + ex.getMessage());
         }
     }
