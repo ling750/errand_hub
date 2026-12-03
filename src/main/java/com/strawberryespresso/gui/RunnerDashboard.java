@@ -133,7 +133,7 @@ public class RunnerDashboard {
         for (int i = 0; i < plan.getErrandCount(); i++) {
             String conflict = i < plan.getConflictCount() ? plan.getConflictFlags()[i] : null;
             Label row = new Label((i + 1) + ". " + plan.getOrderedErrandIds()[i]
-                    + "  (~" + String.format("%.1f", plan.getEstimatedHours()[i]) + " h)"
+                    + "  (~" + Math.round(plan.getEstimatedHours()[i] * 60.0) + " min)"
                     + (conflict == null ? "" : "  [!] " + conflict));
             row.getStyleClass().add(conflict == null ? "label" : "label-danger");
             content.getChildren().add(row);
