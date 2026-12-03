@@ -35,24 +35,35 @@ public class Main {
     }
 
     /**
-     * First run only: create the sample users and push one errand through
-     * the full workflow so the GUI and console menu have real data to show.
-     * Detected by the absence of the seed requester's errands.
+     * First run only: create the sample users and a few errands so the
+     * GUI and console menu open with real demo content. huiling is the
+     * main test account (requester); the other users' open errands give
+     * runners something to browse and accept. Detected by the absence of
+     * the seed requester's errands.
      */
     private static void seedIfFresh(ErrandHubService hub) {
-        if (hub.myPostedErrands("yihan").length > 0) {
+        if (hub.myPostedErrands("huiling").length > 0) {
             return; // data/ already loaded from a previous run
         }
         try {
-            hub.register("yihan", "Leow Yi Han", "pass123", false, "KTDI");
+            hub.register("huiling", "Yeoh Hui Ling", "pass123", false, "KTDI");
+            hub.register("yihan", "Leow Yi Han", "pass123", false, "DTC");
             hub.register("elin", "Elin Lim", "pass123", true, "UM Post Office");
             hub.register("xinjun", "Cheng Xin Jun", "pass123", true, "Perdanaasiswa");
-            hub.createErrand("yihan", "Parcel pickup",
+            // huiling's errands: the planner/matching demo material
+            hub.createErrand("huiling", "Parcel pickup",
                     "Collect parcel from UM post office", "UM Post Office", "KTDI",
                     "2026-12-20 17:00", 5.00);
-            hub.createErrand("yihan", "Food pickup",
+            hub.createErrand("huiling", "Food pickup",
                     "Lunch box from Perdanaasiswa cafeteria", "Perdanaasiswa", "KTDI",
                     "2026-12-20 13:00", 4.00);
+            // another user's errands: so the runner browse/accept flow has content
+            hub.createErrand("yihan", "Printing",
+                    "Print thesis chapter at DTC print shop", "DTC", "KTDI",
+                    "2026-12-20 12:00", 3.00);
+            hub.createErrand("yihan", "Grocery",
+                    "Snacks from the Varsity Mall mini market", "Varsity Mall", "KTDI",
+                    "2026-12-20 17:00", 6.00);
         } catch (InvalidInputException | BusinessRuleException ex) {
             System.out.println("Seed data skipped: " + ex.getMessage());
         }

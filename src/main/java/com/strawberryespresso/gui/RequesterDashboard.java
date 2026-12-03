@@ -419,16 +419,27 @@ public class RequesterDashboard {
                     }
                 }));
             } else if (Errand.STATUS_COMPLETED.equals(s)) {
-                actions.getChildren().add(action("Pay runner (RM " + String.format("%.2f", e.getPayment()) + ")", ev -> {
-                    try {
-                        hub.recordPayment(user.getUserId(), e.getErrandId());
-                        hub.markPaid(user.getUserId(), e.getErrandId());
-                        showMyErrands();
-                    } catch (ErrandNotFoundException | BusinessRuleException ex) {
-                        showDialog(ex);
-                    }
-                }));
-                actions.getChildren().add(action("Rate runner", ev -> rateDialog(e)));
+                boolean paid = hub.isPaymentRecorded(e.getErrandId());
+                boolean rated = hub.isRated(e.getErrandId());
+                if (paid) {
+                    actions.getChildren().add(muted("Payment recorded (RM "
+                            + String.format("%.2f", e.getPayment()) + ")."));
+                } else {
+                    actions.getChildren().add(action("Pay runner (RM " + String.format("%.2f", e.getPayment()) + ")", ev -> {
+                        try {
+                            hub.recordPayment(user.getUserId(), e.getErrandId());
+                            hub.markPaid(user.getUserId(), e.getErrandId());
+                            showMyErrands();
+                        } catch (ErrandNotFoundException | BusinessRuleException ex) {
+                            showDialog(ex);
+                        }
+                    }));
+                }
+                if (rated) {
+                    actions.getChildren().add(muted("Runner rated."));
+                } else {
+                    actions.getChildren().add(action("Rate runner", ev -> rateDialog(e)));
+                }
             }
             if (!actions.getChildren().isEmpty()) {
                 row.getChildren().add(actions);

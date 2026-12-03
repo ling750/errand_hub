@@ -354,6 +354,16 @@ public class ErrandHubService {
 
     public double myEarnings(String runnerId) { return payments.totalEarnedBy(runnerId); }
 
+    /** True when payment for this errand is already recorded (paid or unpaid). */
+    public boolean isPaymentRecorded(String errandId) {
+        return payments.findByErrand(errandId) != null;
+    }
+
+    /** True when the requester already rated this errand's runner. */
+    public boolean isRated(String errandId) {
+        return ratings.findByErrand(errandId) != null;
+    }
+
     private Errand requireErrand(String errandId) throws ErrandNotFoundException {
         Errand e = errands.findById(errandId);
         if (e == null) throw new ErrandNotFoundException(errandId);
