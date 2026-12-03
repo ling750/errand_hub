@@ -1,3 +1,3 @@
-yihan|Leow Yi Han|pass123|RN|REQUESTER|1|KTDI
+yihan|Leow Yi Han|pass123|RQ|REQUESTER||KTDI
 elin|Elin Lim|pass123|RN|RUNNER|1|UM Post Office
 xinjun|Cheng Xin Jun|pass123|RN|RUNNER|1|Perdanaasiswa

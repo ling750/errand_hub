@@ -58,7 +58,7 @@ public class RequesterDashboard {
         sidebar.getChildren().add(who);
 
         addItem(sidebar, "My errands", this::showMyErrands);
-        addItem(sidebar, "Post an errand", this::showPostForm);
+        addItem(sidebar, "Post errands", this::showPostForm);
         addItem(sidebar, "Plan my errands", this::runPlanner);
         addItem(sidebar, "Recommended runners", this::showRecommend);
         addItem(sidebar, "Switch to Runner", () -> switchRole());
@@ -80,7 +80,7 @@ public class RequesterDashboard {
         content.getChildren().add(sectionTitle("My errands"));
         Errand[] errands = hub.myPostedErrands(user.getUserId());
         if (errands.length == 0) {
-            content.getChildren().add(muted("Nothing posted yet. Use \"Post an errand\" to create your first one."));
+            content.getChildren().add(muted("Nothing posted yet. Use \"Post errands\" to create your first one."));
             return;
         }
         for (Errand e : errands) {
@@ -88,59 +88,148 @@ public class RequesterDashboard {
         }
     }
 
-    /** Form for a new errand; validation errors show inline in red. */
+    /**
+     * Multi-errand entry form: rows of errands to post in one batch.
+     * Rows are kept in plain parallel arrays (course rule: no Collections);
+     * posting submits every complete row, reporting per-row results.
+     */
     private void showPostForm() {
         content.getChildren().clear();
-        content.getChildren().add(sectionTitle("Post an errand"));
+        content.getChildren().add(sectionTitle("Post errands"));
+        Label hint = muted("Add as many errands as you need, then post them together. "
+                + "The Planner can organise them into one trip afterwards.");
+        content.getChildren().add(hint);
 
-        TextField category = new TextField();
-        category.setPromptText("Category (e.g. Parcel pickup)");
-        category.getStyleClass().add("field");
-        TextField description = new TextField();
-        description.setPromptText("Description, e.g. Collect parcel at UM Central, deliver to KK12");
-        description.getStyleClass().add("field");
-        description.setPrefWidth(420);
-        final String[] pickupValue = {null};
-        javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Pickup location",
-                value -> pickupValue[0] = value);
-        final String[] dropoffValue = {null};
-        javafx.scene.control.MenuButton dropoff = Picker.landmarkPicker("Drop-off location",
-                value -> dropoffValue[0] = value);
-        TextField deadline = new TextField();
-        deadline.setPromptText("Deadline (yyyy-MM-dd HH:mm)");
-        deadline.getStyleClass().add("field");
-        TextField payment = new TextField();
-        payment.setPromptText("Offered payment (RM 0-500)");
-        payment.getStyleClass().add("field");
+        final int MAX_ROWS = 10;
+        final VBox rowsBox = new VBox(6);
+        final ErrandEntryRow[] rows = new ErrandEntryRow[MAX_ROWS];
+        final int[] rowCount = {0};
+        final Label[] postedSummary = {null};
+
+        final Runnable render = () -> {
+            rowsBox.getChildren().clear();
+            for (int i = 0; i < rowCount[0]; i++) {
+                rowsBox.getChildren().add(rows[i].root);
+            }
+        };
+        final Runnable addRow = () -> {
+            if (rowCount[0] >= MAX_ROWS) {
+                return;
+            }
+            final int index = rowCount[0];
+            rows[index] = new ErrandEntryRow(index + 1, () -> {
+                // remove this row and shift the rest left
+                for (int j = index; j < rowCount[0] - 1; j++) {
+                    rows[j] = rows[j + 1];
+                    rows[j].renumber(j + 1);
+                }
+                rows[rowCount[0] - 1] = null;
+                rowCount[0]--;
+                render.run();
+            });
+            rowCount[0]++;
+            render.run();
+        };
+
+        addRow.run(); // always start with one row
+
+        Button add = new Button("Add another errand");
+        add.getStyleClass().add("button-quiet");
+        add.setOnAction(ev -> addRow.run());
 
         Label error = new Label();
         error.getStyleClass().add("label-error");
         error.setManaged(false);
 
-        Button post = new Button("Post errand");
+        Button post = new Button("Post all errands");
         post.setOnAction(ev -> {
-            try {
-                double amount;
+            String[] failures = new String[rowCount[0]];
+            int failureCount = 0;
+            int okCount = 0;
+            for (int i = 0; i < rowCount[0]; i++) {
                 try {
-                    amount = Double.parseDouble(payment.getText().trim());
-                } catch (NumberFormatException ex) {
-                    amount = -1; // facade rejects it with its own message
+                    hub.createErrand(user.getUserId(), rows[i].category.getText().trim(),
+                            rows[i].description.getText().trim(), rows[i].pickupValue[0],
+                            rows[i].dropoffValue[0], rows[i].deadline.getText().trim(),
+                            rows[i].parsePayment());
+                    okCount++;
+                } catch (InvalidInputException | BusinessRuleException ex) {
+                    failures[failureCount++] = "Row " + (i + 1) + ": " + ex.getMessage();
                 }
-                Errand created = hub.createErrand(user.getUserId(), category.getText().trim(),
-                        description.getText().trim(), pickupValue[0], dropoffValue[0],
-                        deadline.getText().trim(), amount);
+            }
+            StringBuilder summary = new StringBuilder();
+            summary.append(okCount == 0 ? "Nothing posted." : "Posted " + okCount + " errand(s).");
+            if (failureCount > 0) {
+                summary.append(" Fix these and post again:");
+                for (int i = 0; i < failureCount; i++) {
+                    summary.append("\n").append(failures[i]);
+                }
+            } else if (okCount > 1) {
+                summary.append(" Run the Planner to organise them into one schedule.");
+            }
+            error.setText(summary.toString());
+            error.setManaged(true);
+            if (okCount > 0 && failureCount == 0) {
                 showMyErrands();
-                content.getChildren().add(statusLine("Posted " + created.getErrandId()
-                        + ". Run the Planner or check recommended runners next."));
-            } catch (InvalidInputException ex) {
-                error.setText(ex.getMessage());
-                error.setManaged(true);
-            } catch (BusinessRuleException ex) {
-                DialogUtil.showBusinessRule(ex);
             }
         });
 
-        content.getChildren().addAll(category, description, pickup, dropoff, deadline, payment, error, post);
+        content.getChildren().addAll(rowsBox, add, error, post);
+    }
+
+    /** One editable row of the batch-entry form; fields are package-visible to the owner. */
+    private static final class ErrandEntryRow {
+        final VBox root = new VBox(4);
+        final TextField category = new TextField();
+        final TextField description = new TextField();
+        final TextField deadline = new TextField();
+        final TextField payment = new TextField();
+        final String[] pickupValue = {null};
+        final String[] dropoffValue = {null};
+        private final Label number;
+        private final Runnable onRemove;
+
+        ErrandEntryRow(int index, Runnable onRemove) {
+            this.onRemove = onRemove;
+            this.number = new Label("Errand " + index);
+            number.getStyleClass().add("label-muted");
+
+            category.setPromptText("Category (e.g. Parcel pickup)");
+            category.getStyleClass().add("field");
+            description.setPromptText("Description, e.g. Collect parcel at UM Central, deliver to KK12");
+            description.getStyleClass().add("field");
+            description.setPrefWidth(420);
+            deadline.setPromptText("Deadline (yyyy-MM-dd HH:mm)");
+            deadline.getStyleClass().add("field");
+            payment.setPromptText("Payment (RM 0-500)");
+            payment.getStyleClass().add("field");
+            javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Pickup location",
+                    value -> pickupValue[0] = value);
+            javafx.scene.control.MenuButton dropoff = Picker.landmarkPicker("Drop-off location",
+                    value -> dropoffValue[0] = value);
+
+            Button remove = new Button("Remove");
+            remove.getStyleClass().add("button-quiet");
+            remove.setOnAction(ev -> onRemove.run());
+
+            root.getStyleClass().add("errand-row");
+            root.getChildren().addAll(number, category, description, pickup, dropoff,
+                    deadline, payment, remove);
+        }
+
+        /** Updates the label after rows shift left on removal. */
+        void renumber(int index) {
+            number.setText("Errand " + index);
+        }
+
+        /** Parses the payment field; -1 lets the facade reject it with its message. */
+        double parsePayment() {
+            try {
+                return Double.parseDouble(payment.getText().trim());
+            } catch (NumberFormatException ex) {
+                return -1;
+            }
+        }
     }
 
     /**

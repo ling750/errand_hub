@@ -22,9 +22,8 @@ public class Runner extends User {
 
     @Override
     public User createSwappedRole() {
-        Runner r = new Runner(userId, name, password, ROLE_REQUESTER);
+        Requester r = new Requester(userId, name, password, ROLE_REQUESTER);
         r.setBaseLocation(baseLocation);
-        r.setAvailable(available);
         return r;
     }
 }
