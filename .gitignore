@@ -10,3 +10,9 @@ nbproject/private/
 .vscode/
 .ilmucode/target/
 ai_log.txt
+
+# Maven build output
+target/
+
+# ILMUcode internal
+.ilmu/

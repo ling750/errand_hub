@@ -18,12 +18,18 @@ Before running the app, make sure you have:
 
 ## How to run
 
+The app opens in the **graphical interface (JavaFX)** by default. A text console menu is also available — it covers the same features and is the version to use for quick keyboard testing.
+
 ### Option A — Command line
 
 1. Open a terminal (Command Prompt / PowerShell / Git Bash) in this project folder.
-2. Compile and run in one step:
+2. Compile and run the GUI:
    ```
    mvn compile exec:java
+   ```
+   Or run the console menu instead:
+   ```
+   mvn exec:java -Dexec.args=console
    ```
 3. You should see the welcome banner:
    ```
@@ -32,6 +38,7 @@ Before running the app, make sure you have:
      Track 5: Business & Productivity
    =========================================
    ```
+   followed by an AI status line, then the GUI window (or the console menu).
 
 ### Option B — NetBeans (recommended, no Maven install needed)
 
@@ -41,12 +48,14 @@ Before running the app, make sure you have:
 
 ### Option C — Compile manually with javac (no Maven at all)
 
-1. From the project folder:
+1. From the project folder (requires the JavaFX SDK download from https://openjfx.io — the Maven route above handles this automatically):
    ```
    mkdir -p out
-   javac -d out src/main/java/com/strawberryespresso/*.java src/main/java/com/strawberryespresso/*/*.java
-   java -cp out com.strawberryespresso.Main
+   javac -d out --module-path <path-to-javafx-sdk>/lib --add-modules javafx.controls,javafx.graphics \
+     -cp "<path-to-javafx-sdk>/lib/*" src/main/java/com/strawberryespresso/*.java src/main/java/com/strawberryespresso/*/*.java
+   java -cp "out;<path-to-javafx-sdk>/lib/*" com.strawberryespresso.Main
    ```
+   (use `:` instead of `;` in the classpath on macOS/Linux)
 
 ## Enabling AI features 
 
@@ -67,9 +76,13 @@ The app uses a large language model for two features: the Intelligent Errand Pla
 
 ```
 src/main/java/com/strawberryespresso/
-├── Main.java                  # entry point
+├── Main.java                  # entry point: GUI by default, "console" arg for the text menu
 ├── model/                      # User, Requester, Runner, Errand, Rating, Payment, ...
-├── controller/                 # business logic: UserController, ErrandController
-├── ai/                         # AIHelper + AIServiceException
-└── exception/                  # InvalidInputException, ErrandNotFoundException
+├── controller/                 # business logic: ErrandHubService facade + controllers
+├── ai/                         # AIHelper, JsonUtil + AIServiceException
+├── exception/                  # InvalidInputException, ErrandNotFoundException, BusinessRuleException
+├── ui/                         # Scanner console menu
+└── gui/                        # JavaFX GUI (LoginView, RequesterDashboard, RunnerDashboard)
 ```
+
+Both frontends (console menu and JavaFX GUI) call **only** `ErrandHubService` — every business rule, validation, AI call and file save happens in the Java backend.
