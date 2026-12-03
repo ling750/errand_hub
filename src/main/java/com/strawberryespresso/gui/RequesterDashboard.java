@@ -448,13 +448,17 @@ public class RequesterDashboard {
         comment.setPromptText("Comment (optional)");
         Label error = new Label();
         error.getStyleClass().add("label-error");
+        error.setAccessibleText("Rating error");
         Button submit = new Button("Submit rating");
         box.getChildren().addAll(new Label("Rate runner " + e.getRunnerId()), stars, comment, error, submit);
 
         javafx.scene.control.Dialog<Void> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Rate runner");
         dialog.getDialogPane().setContent(box);
-        dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);
+        // CANCEL_CLOSE maps to the Esc key; CLOSE stays for the X button
+        dialog.getDialogPane().getButtonTypes().addAll(
+                javafx.scene.control.ButtonType.CANCEL_CLOSE,
+                javafx.scene.control.ButtonType.CLOSE);
         submit.setOnAction(ev -> {
             if (picked[0] == null) {
                 error.setText("Pick a star rating first.");

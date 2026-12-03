@@ -1,7 +1,7 @@
-/* Campus Errand Hub palette — chosen, not defaulted.
-   Roles: --accent is the single pointer color; -danger marks destructive/
-   error states; -muted is quiet text. One corner radius (3px), one font
-   size scale. No Modena defaults surface in the finished screens. */
+/* Campus Errand Hub palette — "campus paper" design language.
+   Roles: accent is the single pointer color (primary actions + errors);
+   ink is body text on paper; muted is quiet text (kept >= 4.5:1 on paper
+   for WCAG contrast). One corner radius (3px), four type sizes only. */
 
 .root {
     -fx-font-family: "Segoe UI";
@@ -9,9 +9,6 @@
     -fx-background-color: #faf8f4;
     -fx-text-fill: #2b2b2b;
 }
-
-.app-accent { -fx-background-color: #b3452c; }
-.app-accent-text { -fx-text-fill: #faf8f4; }
 
 .label { -fx-text-fill: #2b2b2b; }
 .label-title {
@@ -23,9 +20,9 @@
     -fx-font-size: 15px;
     -fx-font-weight: bold;
 }
-.label-muted { -fx-text-fill: #7a736a; }
+.label-muted { -fx-text-fill: #6b645c; }
 .label-danger { -fx-text-fill: #b3452c; }
-.label-status { -fx-text-fill: #5a7047; }
+.label-status { -fx-text-fill: #4e6340; }
 .label-error {
     -fx-text-fill: #b3452c;
     -fx-wrap-text: true;
@@ -35,29 +32,43 @@
 .field {
     -fx-background-radius: 3px;
     -fx-border-radius: 3px;
-    -fx-border-color: #d8d2c8;
+    -fx-border-color: #cfc8bd;
     -fx-border-width: 1px;
     -fx-background-color: #ffffff;
+    -fx-min-height: 30px;
 }
-.field:focused { -fx-border-color: #b3452c; }
+.field:focused {
+    -fx-border-color: #b3452c;
+    -fx-border-width: 2px;
+}
 
 .button {
     -fx-background-color: #b3452c;
     -fx-text-fill: #faf8f4;
     -fx-background-radius: 3px;
-    -fx-padding: 5 14 5 14;
+    -fx-padding: 6 14 6 14;
+    -fx-min-height: 30px;
     -fx-cursor: hand;
 }
 .button:hover { -fx-background-color: #9c3b25; }
+.button:focused {
+    -fx-border-color: #2b2b2b;
+    -fx-border-width: 2px;
+}
 .button:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
 .button-quiet {
     -fx-background-color: transparent;
-    -fx-border-color: #d8d2c8;
+    -fx-border-color: #cfc8bd;
     -fx-border-radius: 3px;
     -fx-text-fill: #2b2b2b;
+    -fx-min-height: 30px;
 }
-.button-quiet:hover { -fx-border-color: #7a736a; }
+.button-quiet:hover { -fx-border-color: #6b645c; }
+.button-quiet:focused {
+    -fx-border-color: #2b2b2b;
+    -fx-border-width: 2px;
+}
 
 /* Errands render as rows with a hairline separator, not cards. */
 .errand-row {
@@ -81,10 +92,22 @@
     -fx-background-radius: 0px;
     -fx-border-width: 0px;
     -fx-padding: 6 8 6 8;
+    -fx-min-height: 30px;
     -fx-cursor: hand;
 }
 .sidebar-item:hover { -fx-background-color: #e7e1d7; }
+.sidebar-item:focused {
+    -fx-border-color: #2b2b2b;
+    -fx-border-width: 2px;
+}
 
-.ai-status { -fx-text-fill: #5a7047; -fx-font-size: 12px; }
+.ai-status { -fx-text-fill: #4e6340; -fx-font-size: 12px; }
 
 .scroll-pane, .scroll-pane .viewport { -fx-background-color: transparent; }
+
+/* Login column: left-aligned, fixed width, generous top space — the
+   first impression screen. */
+.login-root {
+    -fx-padding: 48 0 0 48;
+    -fx-max-width: 360px;
+}

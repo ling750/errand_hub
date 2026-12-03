@@ -34,12 +34,15 @@ public class LoginView {
     }
 
     private void buildLogin() {
-        root.setPadding(new Insets(40, 0, 0, 0));
+        root.setPadding(new Insets(48, 0, 0, 0));
+        root.getStyleClass().add("login-root");
 
         Label title = new Label("Campus Errand Hub");
         title.getStyleClass().add("label-title");
-        Label subtitle = new Label("Students running errands for students, Universiti Malaya.");
+        Label subtitle = new Label("Students running errands for students — Universiti Malaya.");
         subtitle.getStyleClass().add("label-muted");
+        subtitle.setWrapText(true);
+        subtitle.setMaxWidth(300);
 
         Label aiStatus = new Label(hub.isAiAvailable()
                 ? "AI planner online" : "AI offline - planner falls back to deadline order");
@@ -57,6 +60,7 @@ public class LoginView {
         Label error = new Label();
         error.getStyleClass().add("label-error");
         error.setManaged(false);
+        error.setAccessibleText("Login error");
 
         Button loginButton = new Button("Log in");
         Button registerButton = new Button("Register");
@@ -104,6 +108,7 @@ public class LoginView {
         Label error = new Label();
         error.getStyleClass().add("label-error");
         error.setManaged(false);
+        error.setAccessibleText("Registration error");
 
         Button submit = new Button("Create account");
         submit.setDefaultButton(true);
