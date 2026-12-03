@@ -105,23 +105,21 @@ public class ConsoleMenu {
         System.out.println("--- Requester: " + currentUser.getName() + " ---");
         System.out.println("1. Post a new errand");
         System.out.println("2. View recommended runners for an errand");
-        System.out.println("3. Confirm a runner's acceptance");
-        System.out.println("4. Record payment for a completed errand");
-        System.out.println("5. Mark payment as paid");
-        System.out.println("6. Rate a runner");
-        System.out.println("7. View my posted errands");
-        System.out.println("8. Switch to Runner role");
+        System.out.println("3. Record payment for a completed errand");
+        System.out.println("4. Mark payment as paid");
+        System.out.println("5. Rate a runner");
+        System.out.println("6. View my posted errands");
+        System.out.println("7. Switch to Runner role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
             case 1 -> doPostErrand();
             case 2 -> doRecommend();
-            case 3 -> doConfirmAcceptance();
-            case 4 -> doRecordPayment();
-            case 5 -> doMarkPaid();
-            case 6 -> doRate();
-            case 7 -> listErrands(hub.myPostedErrands(currentUser.getUserId()));
-            case 8 -> doSwitchRole();
+            case 3 -> doRecordPayment();
+            case 4 -> doMarkPaid();
+            case 5 -> doRate();
+            case 6 -> listErrands(hub.myPostedErrands(currentUser.getUserId()));
+            case 7 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -134,28 +132,26 @@ public class ConsoleMenu {
         System.out.println("1. Browse open errands");
         System.out.println("2. Accept an errand");
         System.out.println("3. Plan my day (AI route planner)");
-        System.out.println("4. Start an errand");
-        System.out.println("5. Complete an errand");
-        System.out.println("6. View my assigned errands");
-        System.out.println("7. View my earnings");
-        System.out.println("8. Toggle availability");
-        System.out.println("9. Switch to Requester role");
+        System.out.println("4. Complete an errand");
+        System.out.println("5. View my assigned errands");
+        System.out.println("6. View my earnings");
+        System.out.println("7. Toggle availability");
+        System.out.println("8. Switch to Requester role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
             case 1 -> listErrands(hub.browseOpenErrands());
             case 2 -> doAccept();
             case 3 -> doPlan();
-            case 4 -> doStart();
-            case 5 -> doComplete();
-            case 6 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
-            case 7 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
-            case 8 -> {
+            case 4 -> doComplete();
+            case 5 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
+            case 6 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
+            case 7 -> {
                 boolean available = readInt("Set availability (1) available / (0) unavailable: ") == 1;
                 hub.setAvailability(currentUser.getUserId(), available);
                 System.out.println(available ? "You are now AVAILABLE for errands." : "You are now UNAVAILABLE.");
             }
-            case 9 -> doSwitchRole();
+            case 8 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -229,16 +225,6 @@ public class ConsoleMenu {
         }
     }
 
-    private void doConfirmAcceptance() {
-        try {
-            System.out.print("Errand ID to confirm: ");
-            hub.confirmAcceptance(currentUser.getUserId(), in.nextLine().trim());
-            System.out.println("Acceptance confirmed. The runner can now start the errand.");
-        } catch (ErrandNotFoundException | BusinessRuleException ex) {
-            System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
-        }
-    }
-
     private void doRecordPayment() {
         try {
             System.out.print("Errand ID: ");
@@ -277,17 +263,7 @@ public class ConsoleMenu {
         try {
             System.out.print("Errand ID to accept: ");
             hub.acceptErrand(currentUser.getUserId(), in.nextLine().trim());
-            System.out.println("Accepted! Waiting for the requester to confirm.");
-        } catch (ErrandNotFoundException | BusinessRuleException ex) {
-            System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
-        }
-    }
-
-    private void doStart() {
-        try {
-            System.out.print("Errand ID to start: ");
-            hub.startErrand(currentUser.getUserId(), in.nextLine().trim());
-            System.out.println("Errand started. Complete it when done.");
+            System.out.println("Accepted! You can complete it when done.");
         } catch (ErrandNotFoundException | BusinessRuleException ex) {
             System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
         }

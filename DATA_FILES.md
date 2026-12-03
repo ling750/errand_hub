@@ -29,7 +29,7 @@ Example: `elin|Elin Lim|pass123|RN|RUNNER|1|UM Post Office`
 | dropoffLocation | free text (campus location) |
 | deadline | `yyyy-MM-dd HH:mm` |
 | payment | offered amount in RM |
-| status | `Pending` / `Accepted` / `Confirmed` / `In Progress` / `Completed` — `Confirmed` means the requester approved the runner's acceptance |
+| status | `Pending` / `Accepted` / `Completed` — payment and rating state live in payments.txt / ratings.txt |
 
 ## data/ratings.txt — one line per rating
 

@@ -66,7 +66,7 @@ public class Main {
             hub.createErrand("yihan", "Grocery",
                     "Snacks from the Varsity Mall mini market", "Varsity Mall", "KTDI",
                     "2026-12-20 17:00", 6.00);
-            // one accepted errand: huiling logs in to confirm -> runner completes -> pay -> rate
+            // one accepted errand: huiling sees it accepted -> runner completes -> pay -> rate
             Errand lunch = hub.createErrand("huiling", "Food pickup",
                     "Bubble tea from Varsity Mall, deliver to KK11", "Varsity Mall", "KTDI",
                     "2026-12-20 16:00", 6.50);

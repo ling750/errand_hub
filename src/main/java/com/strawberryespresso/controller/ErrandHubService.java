@@ -280,33 +280,7 @@ public class ErrandHubService {
         }
     }
 
-    // ---- step 6: requester confirms acceptance ----
-
-    public void confirmAcceptance(String requesterId, String errandId)
-            throws ErrandNotFoundException, BusinessRuleException {
-        Errand e = requireErrand(errandId);
-        if (!e.getRequesterId().equals(requesterId)) {
-            throw new BusinessRuleException("Only the requester who posted this errand can confirm.");
-        }
-        if (!errands.confirmAcceptance(errandId, requesterId)) {
-            throw new BusinessRuleException(
-                    "Errand " + errandId + " cannot be confirmed now (status: " + e.getStatus() + ").");
-        }
-    }
-
-    // ---- step 7: runner updates status ----
-
-    public void startErrand(String runnerId, String errandId)
-            throws ErrandNotFoundException, BusinessRuleException {
-        Errand e = requireErrand(errandId);
-        if (!e.getRunnerId().equals(runnerId)) {
-            throw new BusinessRuleException("Only the assigned runner can start this errand.");
-        }
-        if (!errands.startErrand(errandId, runnerId)) {
-            throw new BusinessRuleException(
-                    "Errand " + errandId + " cannot start now (status: " + e.getStatus() + ").");
-        }
-    }
+    // ---- runner completes the accepted errand ----
 
     public void completeErrand(String runnerId, String errandId)
             throws ErrandNotFoundException, BusinessRuleException {
@@ -393,6 +367,11 @@ public class ErrandHubService {
     /** True when the requester already rated this errand's runner. */
     public boolean isRated(String errandId) {
         return ratings.findByErrand(errandId) != null;
+    }
+
+    /** The rating given for this errand, or null when not rated yet. */
+    public Rating ratingFor(String errandId) {
+        return ratings.findByErrand(errandId);
     }
 
     private Errand requireErrand(String errandId) throws ErrandNotFoundException {

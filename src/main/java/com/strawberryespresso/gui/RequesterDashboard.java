@@ -374,14 +374,9 @@ public class RequesterDashboard {
             HBox actions = new HBox(8);
             String s = e.getStatus();
             if (Errand.STATUS_ACCEPTED.equals(s)) {
-                actions.getChildren().add(action("Confirm acceptance", ev -> {
-                    try {
-                        hub.confirmAcceptance(user.getUserId(), e.getErrandId());
-                        showMyErrands();
-                    } catch (ErrandNotFoundException | BusinessRuleException ex) {
-                        showDialog(ex);
-                    }
-                }));
+                // runner is working on it; nothing for the requester to do yet
+                actions.getChildren().add(muted("Accepted by " + e.getRunnerId()
+                        + " - waiting for the runner to complete it."));
             } else if (Errand.STATUS_COMPLETED.equals(s)) {
                 // payment -> mark as paid -> rate: exactly one action at a time
                 boolean recorded = hub.isPaymentRecorded(e.getErrandId());

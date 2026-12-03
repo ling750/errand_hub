@@ -81,10 +81,10 @@ public class TimePicker {
 
     /** Field with a tiny up button above and down button below (alarm-clock layout). */
     private VBox stepperBox(TextField field, Runnable up, Runnable down) {
-        Button upButton = new Button("5");
+        Button upButton = new Button("▴");
         upButton.getStyleClass().add("stepper-button");
         upButton.setOnAction(e -> up.run());
-        Button downButton = new Button("6");
+        Button downButton = new Button("▾");
         downButton.getStyleClass().add("stepper-button");
         downButton.setOnAction(e -> down.run());
         VBox box = new VBox(1);

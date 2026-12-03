@@ -105,6 +105,7 @@ public class ErrandController {
      * Assigns a runner and moves Pending -> Accepted. All state changes must
      * go through these lifecycle methods so every change is persisted.
      */
+    /** Runner accepts: Pending -> Accepted. */
     public boolean assignRunner(String errandId, String runnerId) {
         Errand e = findById(errandId);
         if (e == null) return false;
@@ -115,31 +116,11 @@ public class ErrandController {
         return true;
     }
 
-    /** Requester confirms the acceptance: Accepted -> Confirmed. */
-    public boolean confirmAcceptance(String errandId, String requesterId) {
-        Errand e = findById(errandId);
-        if (e == null || !requesterId.equals(e.getRequesterId())) return false;
-        if (!Errand.STATUS_ACCEPTED.equals(e.getStatus())) return false;
-        e.setStatus(Errand.STATUS_CONFIRMED);
-        save();
-        return true;
-    }
-
-    /** Runner starts the errand: Confirmed -> In Progress. */
-    public boolean startErrand(String errandId, String runnerId) {
-        Errand e = findById(errandId);
-        if (e == null || !runnerId.equals(e.getRunnerId())) return false;
-        if (!Errand.STATUS_CONFIRMED.equals(e.getStatus())) return false;
-        e.setStatus(Errand.STATUS_IN_PROGRESS);
-        save();
-        return true;
-    }
-
-    /** Runner marks the job done: In Progress -> Completed. */
+    /** Runner marks the job done: Accepted -> Completed. */
     public boolean completeErrand(String errandId, String runnerId) {
         Errand e = findById(errandId);
         if (e == null || !runnerId.equals(e.getRunnerId())) return false;
-        if (!Errand.STATUS_IN_PROGRESS.equals(e.getStatus())) return false;
+        if (!Errand.STATUS_ACCEPTED.equals(e.getStatus())) return false;
         e.setStatus(Errand.STATUS_COMPLETED);
         save();
         return true;

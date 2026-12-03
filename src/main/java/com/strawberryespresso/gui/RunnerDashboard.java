@@ -6,6 +6,7 @@ import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.model.PlannerSchedule;
+import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.User;
 
 import javafx.concurrent.Task;
@@ -236,20 +237,7 @@ public class RunnerDashboard {
         HBox actions = new HBox(8);
         String s = e.getStatus();
         if (Errand.STATUS_ACCEPTED.equals(s)) {
-            Label waiting = new Label("Waiting for the requester to confirm your acceptance.");
-            waiting.getStyleClass().add("label-muted");
-            row.getChildren().add(waiting);
-        } else if (Errand.STATUS_CONFIRMED.equals(s)) {
-            actions.getChildren().add(action("Start errand", ev -> {
-                try {
-                    hub.startErrand(user.getUserId(), e.getErrandId());
-                    showAssigned();
-                } catch (ErrandNotFoundException | BusinessRuleException ex) {
-                    DialogUtil.showBusinessRule((BusinessRuleException) ex);
-                }
-            }));
-        } else if (Errand.STATUS_IN_PROGRESS.equals(s)) {
-            actions.getChildren().add(action("Complete errand", ev -> {
+            actions.getChildren().add(action("Mark completed", ev -> {
                 try {
                     hub.completeErrand(user.getUserId(), e.getErrandId());
                     showAssigned();
@@ -257,11 +245,43 @@ public class RunnerDashboard {
                     DialogUtil.showBusinessRule((BusinessRuleException) ex);
                 }
             }));
+        } else if (Errand.STATUS_COMPLETED.equals(s)) {
+            // show the payment state and any rating the requester left
+            boolean recorded = hub.isPaymentRecorded(e.getErrandId());
+            if (!recorded) {
+                actions.getChildren().add(muted("Completed - waiting for payment (RM "
+                        + String.format("%.2f", e.getPayment()) + ")."));
+            } else {
+                boolean paid = hub.isPaymentMarkedPaid(e.getErrandId());
+                actions.getChildren().add(muted(paid
+                        ? "Paid (RM " + String.format("%.2f", e.getPayment()) + ") - earnings updated."
+                        : "Payment recorded (RM " + String.format("%.2f", e.getPayment()) + "), not marked paid yet."));
+            }
+            if (hub.isRated(e.getErrandId())) {
+                actions.getChildren().add(action("See rating", ev -> showRatingDialog(e)));
+            }
         }
         if (!actions.getChildren().isEmpty()) {
             row.getChildren().add(actions);
         }
         return row;
+    }
+
+    /** Shows the requester's rating (stars + comment) for one of the runner's jobs. */
+    private void showRatingDialog(Errand e) {
+        Rating r = hub.ratingFor(e.getErrandId());
+        if (r == null) {
+            return;
+        }
+        StringBuilder stars = new StringBuilder();
+        for (int i = 0; i < r.getStars(); i++) stars.append("*");
+        javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.INFORMATION);
+        dialog.setTitle("Rating for " + e.getErrandId());
+        dialog.setHeaderText(r.getStars() + " / 5 stars from " + e.getRequesterId());
+        dialog.setContentText(r.getComment() == null || r.getComment().isEmpty()
+                ? "(no comment)" : r.getComment());
+        dialog.showAndWait();
     }
 
     /** Browse row with an Accept button; hidden for the requester's own errands. */

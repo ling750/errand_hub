@@ -3,11 +3,10 @@ package com.strawberryespresso.model;
 /** One errand posted by a Requester and optionally accepted by a Runner. */
 public class Errand {
 
-    // Errand lifecycle statuses
+    // Errand lifecycle statuses: Pending -> Accepted -> Completed;
+    // payment and rating state live in payments.txt / ratings.txt
     public static final String STATUS_PENDING = "Pending";
     public static final String STATUS_ACCEPTED = "Accepted";
-    public static final String STATUS_CONFIRMED = "Confirmed";
-    public static final String STATUS_IN_PROGRESS = "In Progress";
     public static final String STATUS_COMPLETED = "Completed";
 
     private String errandId;
