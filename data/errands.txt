@@ -3,5 +3,3 @@ E002|huiling||Food pickup|Lunch box from Perdanaasiswa cafeteria|Perdanaasiswa|K
 E003|yihan||Printing|Print thesis chapter at DTC print shop|DTC|KTDI|2026-12-20 12:00|3.0|Pending
 E004|yihan||Grocery|Snacks from the Varsity Mall mini market|Varsity Mall|KTDI|2026-12-20 17:00|6.0|Pending
 E005|huiling|xinjun|Food pickup|Bubble tea from Varsity Mall, deliver to KK11|Varsity Mall|KTDI|2026-12-20 16:00|6.5|Completed
-E006|yihan||Cheap test|desc|UM Post Office|KTDI|2026-12-25 10:00|0.5|Pending
-E007|yihan||CheapTest|desc|UM Post Office|KTDI|2026-12-25 10:00|0.5|Pending
