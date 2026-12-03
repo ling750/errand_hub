@@ -2,8 +2,10 @@ package com.strawberryespresso;
 
 import com.strawberryespresso.controller.ErrandHubService;
 import com.strawberryespresso.exception.BusinessRuleException;
+import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.gui.ErrandHubApp;
+import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.ui.ConsoleMenu;
 
 /**
@@ -64,7 +66,12 @@ public class Main {
             hub.createErrand("yihan", "Grocery",
                     "Snacks from the Varsity Mall mini market", "Varsity Mall", "KTDI",
                     "2026-12-20 17:00", 6.00);
-        } catch (InvalidInputException | BusinessRuleException ex) {
+            // one accepted errand: huiling logs in to confirm -> runner completes -> pay -> rate
+            Errand lunch = hub.createErrand("huiling", "Food pickup",
+                    "Bubble tea from Varsity Mall, deliver to KK11", "Varsity Mall", "KTDI",
+                    "2026-12-20 16:00", 6.50);
+            hub.acceptErrand("xinjun", lunch.getErrandId());
+        } catch (InvalidInputException | BusinessRuleException | ErrandNotFoundException ex) {
             System.out.println("Seed data skipped: " + ex.getMessage());
         }
     }

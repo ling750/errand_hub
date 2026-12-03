@@ -104,26 +104,24 @@ public class ConsoleMenu {
         System.out.println();
         System.out.println("--- Requester: " + currentUser.getName() + " ---");
         System.out.println("1. Post a new errand");
-        System.out.println("2. Plan my errands (AI Planner)");
-        System.out.println("3. View recommended runners for an errand");
-        System.out.println("4. Confirm a runner's acceptance");
-        System.out.println("5. Record payment for a completed errand");
-        System.out.println("6. Mark payment as paid");
-        System.out.println("7. Rate a runner");
-        System.out.println("8. View my posted errands");
-        System.out.println("9. Switch to Runner role");
+        System.out.println("2. View recommended runners for an errand");
+        System.out.println("3. Confirm a runner's acceptance");
+        System.out.println("4. Record payment for a completed errand");
+        System.out.println("5. Mark payment as paid");
+        System.out.println("6. Rate a runner");
+        System.out.println("7. View my posted errands");
+        System.out.println("8. Switch to Runner role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
             case 1 -> doPostErrand();
-            case 2 -> doPlan();
-            case 3 -> doRecommend();
-            case 4 -> doConfirmAcceptance();
-            case 5 -> doRecordPayment();
-            case 6 -> doMarkPaid();
-            case 7 -> doRate();
-            case 8 -> listErrands(hub.myPostedErrands(currentUser.getUserId()));
-            case 9 -> doSwitchRole();
+            case 2 -> doRecommend();
+            case 3 -> doConfirmAcceptance();
+            case 4 -> doRecordPayment();
+            case 5 -> doMarkPaid();
+            case 6 -> doRate();
+            case 7 -> listErrands(hub.myPostedErrands(currentUser.getUserId()));
+            case 8 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -135,27 +133,29 @@ public class ConsoleMenu {
         System.out.println("--- Runner: " + currentUser.getName() + " ---");
         System.out.println("1. Browse open errands");
         System.out.println("2. Accept an errand");
-        System.out.println("3. Start an errand");
-        System.out.println("4. Complete an errand");
-        System.out.println("5. View my assigned errands");
-        System.out.println("6. View my earnings");
-        System.out.println("7. Toggle availability");
-        System.out.println("8. Switch to Requester role");
+        System.out.println("3. Plan my day (AI route planner)");
+        System.out.println("4. Start an errand");
+        System.out.println("5. Complete an errand");
+        System.out.println("6. View my assigned errands");
+        System.out.println("7. View my earnings");
+        System.out.println("8. Toggle availability");
+        System.out.println("9. Switch to Requester role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
             case 1 -> listErrands(hub.browseOpenErrands());
             case 2 -> doAccept();
-            case 3 -> doStart();
-            case 4 -> doComplete();
-            case 5 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
-            case 6 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
-            case 7 -> {
+            case 3 -> doPlan();
+            case 4 -> doStart();
+            case 5 -> doComplete();
+            case 6 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
+            case 7 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
+            case 8 -> {
                 boolean available = readInt("Set availability (1) available / (0) unavailable: ") == 1;
                 hub.setAvailability(currentUser.getUserId(), available);
                 System.out.println(available ? "You are now AVAILABLE for errands." : "You are now UNAVAILABLE.");
             }
-            case 8 -> doSwitchRole();
+            case 9 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -172,11 +172,11 @@ public class ConsoleMenu {
             String dropoff = pickLandmark("Drop-off location");
             System.out.print("Deadline (yyyy-MM-dd HH:mm): ");
             String deadline = in.nextLine().trim();
-            System.out.print("Offered payment (RM 0-500): ");
+            System.out.print("Offered payment (RM 1-500): ");
             double payment = Double.parseDouble(in.nextLine().trim());
             Errand e = hub.createErrand(currentUser.getUserId(), category, description,
                     pickup, dropoff, deadline, payment);
-            System.out.println("Posted " + e.getErrandId() + ". Run the Planner or check recommendations next.");
+            System.out.println("Posted " + e.getErrandId() + ". Check recommendations next.");
         } catch (InvalidInputException | BusinessRuleException ex) {
             System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
         } catch (NumberFormatException ex) {
@@ -184,11 +184,11 @@ public class ConsoleMenu {
         }
     }
 
-    /** Runs the Intelligent Errand Planner on the requester's open errands. */
+    /** Runs the route planner on the runner's accepted (not yet completed) jobs. */
     private void doPlan() {
-        PlannerSchedule plan = hub.planMyErrands(currentUser.getUserId());
+        PlannerSchedule plan = hub.planMyRunJobs(currentUser.getUserId());
         if (plan.getErrandCount() == 0) {
-            System.out.println("No open errands to plan. Post an errand first.");
+            System.out.println("No active jobs to plan. Accept an errand first.");
             return;
         }
         System.out.println("AI mode: " + (hub.isAiAvailable() ? "ONLINE" : "FALLBACK (ordered by deadline)"));

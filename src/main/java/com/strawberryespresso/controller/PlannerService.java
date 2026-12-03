@@ -38,6 +38,20 @@ public class PlannerService {
      * (or annotated why not) either way.
      */
     public PlannerSchedule planErrands(Errand[] openErrands) {
+        return plan(openErrands, false);
+    }
+
+    /**
+     * Runner-side planning: the same AI + cross-check flow, but the prompt
+     * speaks as a runner organising accepted jobs into a route.
+     */
+    public PlannerSchedule planRunJobs(Errand[] activeJobs) {
+        return plan(activeJobs, true);
+    }
+
+    /** Shared planning pipeline; runnerView switches the prompt's perspective. */
+    private PlannerSchedule plan(Errand[] errandsToPlan, boolean runnerView) {
+        Errand[] openErrands = errandsToPlan;
         if (openErrands.length == 0) {
             return new PlannerSchedule(new String[0], new double[0],
                     new String[0], 0, 0);
@@ -50,7 +64,7 @@ public class PlannerService {
             order = orderDeadlinesFirst(openErrands);
         } else {
             try {
-                String reply = ai.ask(buildPrompt(openErrands));
+                String reply = ai.ask(buildPrompt(openErrands, runnerView));
                 order = JsonUtil.extractStringArray(reply, "order");
                 aiSummary = JsonUtil.extractString(reply, "summary");
             } catch (AIServiceException e) {
@@ -67,9 +81,11 @@ public class PlannerService {
     }
 
     /** Prompt asks the LLM for strict JSON: {"order":[ids],"summary":"..."}. */
-    private String buildPrompt(Errand[] openErrands) {
+    private String buildPrompt(Errand[] openErrands, boolean runnerView) {
         StringBuilder sb = new StringBuilder();
-        sb.append("I am a university student with these errands to run today on campus:\n");
+        sb.append(runnerView
+                ? "I am a student runner on campus. I have accepted these errand jobs to complete:\n"
+                : "I am a university student with these errands to run today on campus:\n");
         for (int i = 0; i < openErrands.length; i++) {
             Errand e = openErrands[i];
             sb.append("- id ").append(e.getErrandId())

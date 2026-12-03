@@ -5,8 +5,10 @@ import com.strawberryespresso.exception.BusinessRuleException;
 import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
+import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.User;
 
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -17,8 +19,8 @@ import javafx.scene.layout.VBox;
 
 /**
  * Runner dashboard: browse open errands, manage availability, work
- * through assigned errands (accept / start / complete) and check
- * earnings. All actions go through ErrandHubService.
+ * through assigned errands (accept / start / complete), plan the day's
+ * route and check earnings. All actions go through ErrandHubService.
  */
 public class RunnerDashboard {
 
@@ -27,6 +29,7 @@ public class RunnerDashboard {
     private final User user;
     private final BorderPane root = new BorderPane();
     private final VBox content = new VBox(10);
+    private Task<Void> runningTask; // only one AI call at a time
 
     public RunnerDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
         this.app = app;
@@ -50,6 +53,7 @@ public class RunnerDashboard {
         sidebar.getChildren().add(who);
 
         addItem(sidebar, "My jobs", this::showAssigned);
+        addItem(sidebar, "Plan my day", this::runPlanner);
         addItem(sidebar, "Browse open errands", this::showBrowse);
         addItem(sidebar, "Availability", this::showAvailability);
         addItem(sidebar, "Earnings", this::showEarnings);
@@ -77,6 +81,66 @@ public class RunnerDashboard {
         }
         for (Errand e : jobs) {
             content.getChildren().add(jobRow(e));
+        }
+    }
+
+    /**
+     * Runner's route planner: organises accepted (not yet completed) jobs
+     * into one sensible order. Runs in a background Task because the AI
+     * HTTP call can take seconds; the deterministic fallback result shows
+     * the same way when AI is offline.
+     */
+    private void runPlanner() {
+        if (runningTask != null && runningTask.isRunning()) {
+            return;
+        }
+        content.getChildren().clear();
+        content.getChildren().add(title("Plan my day"));
+        Label working = new Label("Planning your route...");
+        working.getStyleClass().add("label-muted");
+        content.getChildren().add(working);
+
+        String runnerId = user.getUserId();
+        runningTask = new Task<>() {
+            @Override
+            protected Void call() {
+                final PlannerSchedule plan = hub.planMyRunJobs(runnerId);
+                javafx.application.Platform.runLater(() -> renderPlan(plan));
+                return null;
+            }
+        };
+        new Thread(runningTask).start();
+    }
+
+    /** Renders the cross-checked route on the UI thread. */
+    private void renderPlan(PlannerSchedule plan) {
+        content.getChildren().clear();
+        content.getChildren().add(title("Plan my day"));
+        if (plan.getErrandCount() == 0) {
+            content.getChildren().add(muted("No active jobs to plan. Accept an errand first - "
+                    + " browse open errands to pick one up."));
+            return;
+        }
+        if (plan.getAiSummary() == null) {
+            content.getChildren().add(muted("AI offline - ordered by deadline (deterministic fallback)."));
+        } else {
+            Label summary = new Label("AI reasoning: " + plan.getAiSummary());
+            summary.setWrapText(true);
+            summary.setMaxWidth(500);
+            content.getChildren().add(summary);
+        }
+        for (int i = 0; i < plan.getErrandCount(); i++) {
+            String conflict = i < plan.getConflictCount() ? plan.getConflictFlags()[i] : null;
+            Label row = new Label((i + 1) + ". " + plan.getOrderedErrandIds()[i]
+                    + "  (~" + String.format("%.1f", plan.getEstimatedHours()[i]) + " h)"
+                    + (conflict == null ? "" : "  [!] " + conflict));
+            row.getStyleClass().add(conflict == null ? "label" : "label-danger");
+            content.getChildren().add(row);
+        }
+        if (plan.getConflictCount() == 0) {
+            Label ok = new Label("No deadline conflicts detected.");
+            ok.getStyleClass().add("label-status");
+            content.getChildren().add(ok);
         }
     }
 

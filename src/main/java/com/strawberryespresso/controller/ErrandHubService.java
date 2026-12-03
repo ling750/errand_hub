@@ -113,6 +113,33 @@ public class ErrandHubService {
         return planner.planErrands(open);
     }
 
+    /**
+     * Runner-side planner: organises the runner's accepted jobs (Accepted,
+     * Confirmed or In Progress - not yet Completed) into a sensible route.
+     */
+    public PlannerSchedule planMyRunJobs(String runnerId) {
+        Errand[] mine = errands.findByRunner(runnerId);
+        int n = 0;
+        for (int i = 0; i < mine.length; i++) {
+            String s = mine[i].getStatus();
+            if (!Errand.STATUS_COMPLETED.equals(s)) n++;
+        }
+        Errand[] active = new Errand[n];
+        int k = 0;
+        for (int i = 0; i < mine.length; i++) {
+            String s = mine[i].getStatus();
+            if (!Errand.STATUS_COMPLETED.equals(s)) active[k++] = mine[i];
+        }
+        if (ai == null) {
+            PlannerSchedule fallback = new PlannerService(null, errands).planErrands(active);
+            return new PlannerSchedule(fallback.getOrderedErrandIds(),
+                    fallback.getEstimatedHours(), fallback.getConflictFlags(),
+                    fallback.getErrandCount(), fallback.getConflictCount(),
+                    "[Fallback mode] Ordered by deadline (AI unavailable).");
+        }
+        return planner.planRunJobs(active);
+    }
+
     public Errand createErrand(String requesterId, String category, String description,
                                String pickup, String dropoff, String deadline,
                                double payment) throws InvalidInputException, BusinessRuleException {
@@ -134,9 +161,7 @@ public class ErrandHubService {
                     "Drop-off location must be one of: " + String.join(", ", CampusMap.getLandmarks()));
         }
         Validator.requireFutureDate(deadline, "Deadline");
-        if (payment <= 0 || payment > 500) {
-            throw new InvalidInputException("Payment must be between RM 0 and RM 500.");
-        }
+        payment = Validator.requirePayment(String.valueOf(payment), "Payment");
         if (pickup.equalsIgnoreCase(dropoff)) {
             throw new InvalidInputException("Pickup and drop-off cannot be the same location.");
         }
@@ -357,6 +382,12 @@ public class ErrandHubService {
     /** True when payment for this errand is already recorded (paid or unpaid). */
     public boolean isPaymentRecorded(String errandId) {
         return payments.findByErrand(errandId) != null;
+    }
+
+    /** True when the recorded payment has been marked as actually paid. */
+    public boolean isPaymentMarkedPaid(String errandId) {
+        Payment p = payments.findByErrand(errandId);
+        return p != null && Payment.STATUS_PAID.equals(p.getStatus());
     }
 
     /** True when the requester already rated this errand's runner. */

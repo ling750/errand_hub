@@ -25,7 +25,7 @@ public final class Validator {
         }
     }
 
-    /** Positive payment amount, at most 2 decimal places, capped at 500 RM. */
+    /** Payment amount between RM 1 and RM 500, at most 2 decimal places. */
     public static double requirePayment(String raw, String fieldName) throws InvalidInputException {
         double amount;
         try {
@@ -33,8 +33,8 @@ public final class Validator {
         } catch (NumberFormatException e) {
             throw new InvalidInputException(fieldName + " must be a number, e.g. 5.50");
         }
-        if (amount <= 0) {
-            throw new InvalidInputException(fieldName + " must be greater than RM 0.");
+        if (amount < 1) {
+            throw new InvalidInputException(fieldName + " must be at least RM 1.");
         }
         if (amount > 500) {
             throw new InvalidInputException(fieldName + " cannot exceed RM 500 (student-friendly cap).");

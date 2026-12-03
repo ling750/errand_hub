@@ -59,7 +59,6 @@ public class RequesterDashboard {
 
         addItem(sidebar, "My errands", this::showMyErrands);
         addItem(sidebar, "Post errands", this::showPostForm);
-        addItem(sidebar, "Plan my errands", this::runPlanner);
         addItem(sidebar, "Recommended runners", this::showRecommend);
         addItem(sidebar, "Switch to Runner", () -> switchRole());
         addItem(sidebar, "Log out", () -> app.showLogin());
@@ -97,7 +96,7 @@ public class RequesterDashboard {
         content.getChildren().clear();
         content.getChildren().add(sectionTitle("Post errands"));
         Label hint = muted("Add as many errands as you need, then post them together. "
-                + "The Planner can organise them into one trip afterwards.");
+                + "Runners can organise accepted errands into one route with their planner.");
         content.getChildren().add(hint);
 
         final int MAX_ROWS = 10;
@@ -150,7 +149,7 @@ public class RequesterDashboard {
                 try {
                     hub.createErrand(user.getUserId(), rows[i].category.getText().trim(),
                             rows[i].description.getText().trim(), rows[i].pickupValue[0],
-                            rows[i].dropoffValue[0], rows[i].deadline.getText().trim(),
+                            rows[i].dropoffValue[0], rows[i].deadlineText(),
                             rows[i].parsePayment());
                     okCount++;
                 } catch (InvalidInputException | BusinessRuleException ex) {
@@ -165,7 +164,7 @@ public class RequesterDashboard {
                     summary.append("\n").append(failures[i]);
                 }
             } else if (okCount > 1) {
-                summary.append(" Run the Planner to organise them into one schedule.");
+                summary.append(" Check recommended runners to get them picked up.");
             }
             error.setText(summary.toString());
             error.setManaged(true);
@@ -182,10 +181,19 @@ public class RequesterDashboard {
         final VBox root = new VBox(4);
         final TextField category = new TextField();
         final TextField description = new TextField();
-        final TextField deadline = new TextField();
-        final TextField payment = new TextField();
         final String[] pickupValue = {null};
         final String[] dropoffValue = {null};
+        final String[] hourValue = {null};
+        final String[] minuteValue = {null};
+        final javafx.scene.control.DatePicker date = new javafx.scene.control.DatePicker();
+        final javafx.scene.control.MenuButton hour = Picker.stringPicker("Hour",
+                new String[]{"07", "08", "09", "10", "11", "12", "13", "14", "15", "16",
+                        "17", "18", "19", "20", "21", "22"},
+                value -> hourValue[0] = value);
+        final javafx.scene.control.MenuButton minute = Picker.stringPicker("Minute",
+                new String[]{"00", "15", "30", "45"},
+                value -> minuteValue[0] = value);
+        final TextField payment = new TextField();
         private final Label number;
         private final Runnable onRemove;
 
@@ -199,10 +207,19 @@ public class RequesterDashboard {
             description.setPromptText("Description, e.g. Collect parcel at UM Central, deliver to KK12");
             description.getStyleClass().add("field");
             description.setPrefWidth(420);
-            deadline.setPromptText("Deadline (yyyy-MM-dd HH:mm)");
-            deadline.getStyleClass().add("field");
-            payment.setPromptText("Payment (RM 0-500)");
+            date.setPromptText("Deadline date");
+            date.getStyleClass().add("field");
+            date.setPrefWidth(150);
+            payment.setPromptText("Payment (RM 1-500)");
             payment.getStyleClass().add("field");
+            // only digits, one dot, 2 decimals - the facade still re-validates
+            payment.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
+                String newText = change.getControlNewText();
+                if (newText.matches("\\d{0,3}(\\.\\d{0,2})?")) {
+                    return change;
+                }
+                return null;
+            }));
             javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Pickup location",
                     value -> pickupValue[0] = value);
             javafx.scene.control.MenuButton dropoff = Picker.landmarkPicker("Drop-off location",
@@ -212,14 +229,25 @@ public class RequesterDashboard {
             remove.getStyleClass().add("button-quiet");
             remove.setOnAction(ev -> onRemove.run());
 
+            HBox deadlineRow = new HBox(8);
+            deadlineRow.getChildren().addAll(date, hour, minute);
+
             root.getStyleClass().add("errand-row");
             root.getChildren().addAll(number, category, description, pickup, dropoff,
-                    deadline, payment, remove);
+                    deadlineRow, payment, remove);
         }
 
         /** Updates the label after rows shift left on removal. */
         void renumber(int index) {
             number.setText("Errand " + index);
+        }
+
+        /** Deadline as yyyy-MM-dd HH:mm; null when date or time not chosen yet. */
+        String deadlineText() {
+            if (date.getValue() == null || hourValue[0] == null || minuteValue[0] == null) {
+                return null;
+            }
+            return date.getValue() + " " + hourValue[0] + ":" + minuteValue[0];
         }
 
         /** Parses the payment field; -1 lets the facade reject it with its message. */
@@ -229,62 +257,6 @@ public class RequesterDashboard {
             } catch (NumberFormatException ex) {
                 return -1;
             }
-        }
-    }
-
-    /**
-     * Runs the Intelligent Errand Planner in a background Task (the AI
-     * HTTP call can take seconds); the deterministic fallback result is
-     * displayed the same way when AI is offline.
-     */
-    private void runPlanner() {
-        if (runningTask != null && runningTask.isRunning()) {
-            return;
-        }
-        content.getChildren().clear();
-        content.getChildren().add(sectionTitle("Plan my errands"));
-        Label working = new Label("Planning...");
-        working.getStyleClass().add("label-muted");
-        content.getChildren().add(working);
-
-        String requesterId = user.getUserId();
-        runningTask = new Task<>() {
-            @Override
-            protected Void call() {
-                final PlannerSchedule plan = hub.planMyErrands(requesterId);
-                javafx.application.Platform.runLater(() -> renderPlan(plan));
-                return null;
-            }
-        };
-        new Thread(runningTask).start();
-    }
-
-    /** Renders the cross-checked planner result on the UI thread. */
-    private void renderPlan(PlannerSchedule plan) {
-        content.getChildren().clear();
-        content.getChildren().add(sectionTitle("Plan my errands"));
-        if (plan.getErrandCount() == 0) {
-            content.getChildren().add(muted("No open errands to plan. Post an errand first."));
-            return;
-        }
-        if (plan.getAiSummary() == null) {
-            content.getChildren().add(muted("AI offline - ordered by deadline (deterministic fallback)."));
-        } else {
-            Label summary = new Label("AI reasoning: " + plan.getAiSummary());
-            summary.setWrapText(true);
-            summary.setMaxWidth(500);
-            content.getChildren().add(summary);
-        }
-        for (int i = 0; i < plan.getErrandCount(); i++) {
-            String conflict = i < plan.getConflictCount() ? plan.getConflictFlags()[i] : null;
-            Label row = new Label((i + 1) + ". " + plan.getOrderedErrandIds()[i]
-                    + "  (~" + String.format("%.1f", plan.getEstimatedHours()[i]) + " h)"
-                    + (conflict == null ? "" : "  [!] " + conflict));
-            row.getStyleClass().add(conflict == null ? "label" : "label-danger");
-            content.getChildren().add(row);
-        }
-        if (plan.getConflictCount() == 0) {
-            content.getChildren().add(statusLine("No deadline conflicts detected."));
         }
     }
 
@@ -419,26 +391,36 @@ public class RequesterDashboard {
                     }
                 }));
             } else if (Errand.STATUS_COMPLETED.equals(s)) {
-                boolean paid = hub.isPaymentRecorded(e.getErrandId());
+                // payment -> mark as paid -> rate: exactly one action at a time
+                boolean recorded = hub.isPaymentRecorded(e.getErrandId());
                 boolean rated = hub.isRated(e.getErrandId());
-                if (paid) {
-                    actions.getChildren().add(muted("Payment recorded (RM "
-                            + String.format("%.2f", e.getPayment()) + ")."));
-                } else {
-                    actions.getChildren().add(action("Pay runner (RM " + String.format("%.2f", e.getPayment()) + ")", ev -> {
+                if (!recorded) {
+                    actions.getChildren().add(action("Record payment (RM "
+                            + String.format("%.2f", e.getPayment()) + ")", ev -> {
                         try {
                             hub.recordPayment(user.getUserId(), e.getErrandId());
-                            hub.markPaid(user.getUserId(), e.getErrandId());
                             showMyErrands();
                         } catch (ErrandNotFoundException | BusinessRuleException ex) {
                             showDialog(ex);
                         }
                     }));
-                }
-                if (rated) {
-                    actions.getChildren().add(muted("Runner rated."));
                 } else {
-                    actions.getChildren().add(action("Rate runner", ev -> rateDialog(e)));
+                    boolean markedPaid = hub.isPaymentMarkedPaid(e.getErrandId());
+                    if (!markedPaid) {
+                        actions.getChildren().add(action("Mark as paid (RM "
+                                + String.format("%.2f", e.getPayment()) + ")", ev -> {
+                            try {
+                                hub.markPaid(user.getUserId(), e.getErrandId());
+                                showMyErrands();
+                            } catch (ErrandNotFoundException | BusinessRuleException ex) {
+                                showDialog(ex);
+                            }
+                        }));
+                    } else if (!rated) {
+                        actions.getChildren().add(action("Rate runner", ev -> rateDialog(e)));
+                    } else {
+                        actions.getChildren().add(muted("Runner paid and rated - errand closed."));
+                    }
                 }
             }
             if (!actions.getChildren().isEmpty()) {
@@ -468,7 +450,7 @@ public class RequesterDashboard {
         dialog.getDialogPane().setContent(box);
         // CANCEL_CLOSE maps to the Esc key; CLOSE stays for the X button
         dialog.getDialogPane().getButtonTypes().addAll(
-                javafx.scene.control.ButtonType.CANCEL_CLOSE,
+                javafx.scene.control.ButtonType.CANCEL,
                 javafx.scene.control.ButtonType.CLOSE);
         submit.setOnAction(ev -> {
             if (picked[0] == null) {
