@@ -133,7 +133,7 @@ public class RunnerDashboard {
         for (int i = 0; i < plan.getErrandCount(); i++) {
             String conflict = i < plan.getConflictCount() ? plan.getConflictFlags()[i] : null;
             Label row = new Label((i + 1) + ". " + plan.getOrderedErrandIds()[i]
-                    + "  (~" + Math.round(plan.getEstimatedHours()[i] * 60.0) + " min)"
+                    + "  (~" + durationText(plan.getEstimatedHours()[i]) + ")"
                     + (conflict == null ? "" : "  [!] " + conflict));
             row.getStyleClass().add(conflict == null ? "label" : "label-danger");
             content.getChildren().add(row);
@@ -143,6 +143,17 @@ public class RunnerDashboard {
             ok.getStyleClass().add("label-status");
             content.getChildren().add(ok);
         }
+    }
+
+    /** Estimate as "1 h 15 min" / "45 min" (PlannerSchedule stores hours internally). */
+    private static String durationText(double hours) {
+        long totalMinutes = Math.round(hours * 60.0);
+        long h = totalMinutes / 60;
+        long m = totalMinutes % 60;
+        if (h == 0) {
+            return m + " min";
+        }
+        return m == 0 ? h + " h" : h + " h " + m + " min";
     }
 
     /** Open errands, newest first row list, with an Accept button per row. */

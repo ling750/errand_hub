@@ -194,7 +194,7 @@ public class ConsoleMenu {
         System.out.println("Recommended order (cross-checked by backend):");
         for (int i = 0; i < plan.getErrandCount(); i++) {
             System.out.println("    " + (i + 1) + ". " + plan.getOrderedErrandIds()[i]
-                    + "  (~" + minutesFor(plan.getEstimatedHours()[i]) + " min)");
+                    + "  (~" + minutesFor(plan.getEstimatedHours()[i]) + ")");
         }
         for (int i = 0; i < plan.getConflictCount(); i++) {
             System.out.println("    [!] " + plan.getConflictFlags()[i]);
@@ -204,9 +204,15 @@ public class ConsoleMenu {
         }
     }
 
-    /** Planner estimate in whole minutes (cross-check keeps hours internally). */
+    /** Planner estimate as "1 h 15 min" / "45 min" (cross-check keeps hours internally). */
     private static String minutesFor(double hours) {
-        return String.valueOf(Math.round(hours * 60.0));
+        long totalMinutes = Math.round(hours * 60.0);
+        long h = totalMinutes / 60;
+        long m = totalMinutes % 60;
+        if (h == 0) {
+            return m + " min";
+        }
+        return m == 0 ? h + " h" : h + " h " + m + " min";
     }
 
     /** Shows ranked runners with score and explanation for one errand. */
