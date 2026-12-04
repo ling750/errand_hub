@@ -1,11 +1,9 @@
 package com.strawberryespresso.gui;
 
-import com.strawberryespresso.controller.CampusMap;
 import com.strawberryespresso.controller.ErrandHubService;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.User;
 
-import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -15,13 +13,15 @@ import javafx.scene.layout.VBox;
 
 /**
  * Login and registration screen. Errors (wrong credentials, invalid
- * registration input) are shown inline in red, never as popups.
+ * registration input) are shown inline in red, never as popups. Each
+ * field carries a short label above it; the prompt text stays as the
+ * in-field hint.
  */
 public class LoginView {
 
     private final ErrandHubApp app;
     private final ErrandHubService hub;
-    private final VBox root = new VBox(10);
+    private final VBox root = new VBox(12);
 
     public LoginView(ErrandHubApp app, ErrandHubService hub) {
         this.app = app;
@@ -34,7 +34,6 @@ public class LoginView {
     }
 
     private void buildLogin() {
-        root.setPadding(new Insets(48, 0, 0, 0));
         root.getStyleClass().add("login-root");
 
         Label title = new Label("Campus Errand Hub");
@@ -42,20 +41,19 @@ public class LoginView {
         Label subtitle = new Label("Students running errands for students — Universiti Malaya.");
         subtitle.getStyleClass().add("label-muted");
         subtitle.setWrapText(true);
-        subtitle.setMaxWidth(300);
+        subtitle.setMaxWidth(304);
 
         Label aiStatus = new Label(hub.isAiAvailable()
                 ? "AI planner online" : "AI offline - planner falls back to deadline order");
         aiStatus.getStyleClass().add("ai-status");
 
         TextField userId = new TextField();
-        userId.setPromptText("User ID");
+        userId.setPromptText("e.g. huiling");
         userId.getStyleClass().add("field");
-        userId.setMaxWidth(260);
+        userId.setMaxWidth(264);
         PasswordField password = new PasswordField();
-        password.setPromptText("Password");
         password.getStyleClass().add("field");
-        password.setMaxWidth(260);
+        password.setMaxWidth(264);
 
         Label error = new Label();
         error.getStyleClass().add("label-error");
@@ -78,30 +76,31 @@ public class LoginView {
         registerButton.setOnAction(e -> buildRegister());
 
         root.getChildren().clear();
-        root.getChildren().addAll(title, subtitle, aiStatus, userId, password,
+        root.getChildren().addAll(title, subtitle, aiStatus,
+                fieldLabel("User ID"), userId,
+                fieldLabel("Password"), password,
                 error, loginButton, registerButton);
     }
 
     /** Swaps the scene content to the registration form. */
     private void buildRegister() {
         TextField userId = new TextField();
-        userId.setPromptText("User ID");
         userId.getStyleClass().add("field");
-        userId.setMaxWidth(260);
+        userId.setMaxWidth(264);
         TextField name = new TextField();
-        name.setPromptText("Full name");
         name.getStyleClass().add("field");
-        name.setMaxWidth(260);
+        name.setMaxWidth(264);
         PasswordField password = new PasswordField();
-        password.setPromptText("Password (6+ characters)");
+        password.setPromptText("6+ characters");
         password.getStyleClass().add("field");
-        password.setMaxWidth(260);
+        password.setMaxWidth(264);
 
         // plain String[] backing arrays, selection stored in the field itself
         final String[] pickedLocation = {null};
-        javafx.scene.control.MenuButton location = Picker.landmarkPicker("Base location",
+        javafx.scene.control.MenuButton location = Picker.landmarkPicker("Choose landmark",
                 value -> pickedLocation[0] = value);
-        location.setMaxWidth(260);
+        location.getStyleClass().add("field");
+        location.setMaxWidth(264);
 
         CheckBox asRunner = new CheckBox("Start as Runner (unchecked = Requester)");
 
@@ -131,7 +130,17 @@ public class LoginView {
         heading.getStyleClass().add("label-section");
 
         root.getChildren().clear();
-        root.getChildren().addAll(heading, userId, name, password, location, asRunner,
-                error, submit, back);
+        root.getChildren().addAll(heading,
+                fieldLabel("User ID"), userId,
+                fieldLabel("Full name"), name,
+                fieldLabel("Password"), password,
+                fieldLabel("Base location"), location,
+                asRunner, error, submit, back);
+    }
+
+    private Label fieldLabel(String text) {
+        Label l = new Label(text);
+        l.getStyleClass().add("field-label");
+        return l;
     }
 }

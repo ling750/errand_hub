@@ -35,6 +35,8 @@ public final class DialogUtil {
         dialog.setTitle("Campus Errand Hub");
         dialog.setHeaderText(title);
         dialog.setContentText(message);
+        dialog.getDialogPane().getStylesheets().add(
+                DialogUtil.class.getResource("/errandhub.css").toExternalForm());
         dialog.showAndWait();
     }
 }

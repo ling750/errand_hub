@@ -43,8 +43,8 @@ public class TimePicker {
         VBox minuteBox = stepperBox(minute, () -> step(1, +1), () -> step(1, -1));
 
         Label sep = new Label(":");
-        sep.getStyleClass().add("label-section");
-        HBox fields = new HBox(4);
+        sep.getStyleClass().add("label-muted");
+        HBox fields = new HBox(8);
         fields.setAlignment(Pos.CENTER);
         fields.getChildren().addAll(hourBox, sep, minuteBox);
         root.getChildren().add(fields);
@@ -87,7 +87,7 @@ public class TimePicker {
         Button downButton = new Button("▾");
         downButton.getStyleClass().add("stepper-button");
         downButton.setOnAction(e -> down.run());
-        VBox box = new VBox(1);
+        VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.getChildren().addAll(upButton, field, downButton);
         return box;

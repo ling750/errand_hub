@@ -32,7 +32,7 @@ public class RequesterDashboard {
     private final ErrandHubService hub;
     private final User user;
     private final BorderPane root = new BorderPane();
-    private final VBox content = new VBox(10);
+    private final VBox content = new VBox(12);
     private Task<Void> runningTask; // only one AI call at a time
 
     public RequesterDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
@@ -194,15 +194,15 @@ public class RequesterDashboard {
             this.number = new Label("Errand " + index);
             number.getStyleClass().add("label-muted");
 
-            category.setPromptText("Category (e.g. Parcel pickup)");
+            category.setPromptText("e.g. Parcel pickup");
             category.getStyleClass().add("field");
-            description.setPromptText("Description, e.g. Collect parcel at UM Central, deliver to KK12");
+            description.setPromptText("e.g. Collect parcel at UM Central, deliver to KK12");
             description.getStyleClass().add("field");
-            description.setPrefWidth(420);
-            date.setPromptText("Deadline date");
+            description.setPrefWidth(416);
+            date.setPromptText("Date");
             date.getStyleClass().add("field");
-            date.setPrefWidth(150);
-            payment.setPromptText("Payment (RM 1-500)");
+            date.setPrefWidth(152);
+            payment.setPromptText("RM 1-500");
             payment.getStyleClass().add("field");
             // only digits, one dot, 2 decimals - the facade still re-validates
             payment.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
@@ -212,10 +212,12 @@ public class RequesterDashboard {
                 }
                 return null;
             }));
-            javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Pickup location",
+            javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Choose landmark",
                     value -> pickupValue[0] = value);
-            javafx.scene.control.MenuButton dropoff = Picker.landmarkPicker("Drop-off location",
+            pickup.getStyleClass().add("field");
+            javafx.scene.control.MenuButton dropoff = Picker.landmarkPicker("Choose landmark",
                     value -> dropoffValue[0] = value);
+            dropoff.getStyleClass().add("field");
 
             Button remove = new Button("Remove");
             remove.getStyleClass().add("button-quiet");
@@ -225,8 +227,14 @@ public class RequesterDashboard {
             deadlineRow.getChildren().addAll(date, time.getRoot());
 
             root.getStyleClass().add("errand-row");
-            root.getChildren().addAll(number, category, description, pickup, dropoff,
-                    deadlineRow, payment, remove);
+            root.getChildren().addAll(number,
+                    fieldLabel("Category"), category,
+                    fieldLabel("Description"), description,
+                    fieldLabel("Pickup location"), pickup,
+                    fieldLabel("Drop-off location"), dropoff,
+                    fieldLabel("Deadline"), deadlineRow,
+                    fieldLabel("Payment (RM 1-500)"), payment,
+                    remove);
         }
 
         /** Updates the label after rows shift left on removal. */
@@ -274,7 +282,7 @@ public class RequesterDashboard {
 
         Label results = new Label();
         results.setWrapText(true);
-        results.setMaxWidth(520);
+        results.setMaxWidth(512);
         Button show = new Button("Show recommendations");
         show.setOnAction(ev -> {
             if (chosen[0] == null) {
@@ -301,7 +309,7 @@ public class RequesterDashboard {
             };
             new Thread(runningTask).start();
         });
-        content.getChildren().addAll(picker, show, results);
+        content.getChildren().addAll(fieldLabel("Errand"), picker, show, results);
         if (open.length == 0) {
             content.getChildren().add(muted("Post an errand first - recommendations need an errand to rank for."));
         }
@@ -350,7 +358,7 @@ public class RequesterDashboard {
         VBox row = new VBox(4);
         row.getStyleClass().add("errand-row");
 
-        HBox head = new HBox(10);
+        HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-section");
         Label status = new Label(e.getStatus());
@@ -362,7 +370,7 @@ public class RequesterDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(520);
+        desc.setMaxWidth(512);
         Label route = new Label(e.getPickupLocation() + " > " + e.getDropoffLocation()
                 + "  by " + e.getDeadline()
                 + (e.getRunnerId() == null || e.getRunnerId().isEmpty() ? "" : "  runner: " + e.getRunnerId()));
@@ -421,21 +429,27 @@ public class RequesterDashboard {
     private void rateDialog(Errand e) {
         VBox box = new VBox(8);
         final Integer[] picked = {null};
-        javafx.scene.control.MenuButton stars = Picker.stringPicker("Stars (1-5)",
+        javafx.scene.control.MenuButton stars = Picker.stringPicker("Choose stars",
                 new String[]{"1", "2", "3", "4", "5"},
                 value -> picked[0] = Integer.valueOf(value));
+        stars.getStyleClass().add("field");
         TextField comment = new TextField();
-        comment.setPromptText("Comment (optional)");
+        comment.getStyleClass().add("field");
         Label error = new Label();
         error.getStyleClass().add("label-error");
         error.setAccessibleText("Rating error");
         Button submit = new Button("Submit rating");
-        box.getChildren().addAll(new Label("Rate runner " + e.getRunnerId()), stars, comment, error, submit);
+        box.getChildren().addAll(new Label("Rate runner " + e.getRunnerId()),
+                fieldLabel("Stars"), stars,
+                fieldLabel("Comment"), comment,
+                error, submit);
 
         javafx.scene.control.Dialog<Void> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Rate runner");
         dialog.getDialogPane().setContent(box);
-        // CANCEL_CLOSE maps to the Esc key; CLOSE stays for the X button
+        dialog.getDialogPane().getStylesheets().add(
+                getClass().getResource("/errandhub.css").toExternalForm());
+        // CANCEL maps to the Esc key; CLOSE stays for the X button
         dialog.getDialogPane().getButtonTypes().addAll(
                 javafx.scene.control.ButtonType.CANCEL,
                 javafx.scene.control.ButtonType.CLOSE);
@@ -460,8 +474,15 @@ public class RequesterDashboard {
 
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
         Button b = new Button(text);
+        b.getStyleClass().add("button-quiet"); // row-level action: quiet, accent stays screen-level
         b.setOnAction(handler);
         return b;
+    }
+
+    private Label fieldLabel(String text) {
+        Label l = new Label(text);
+        l.getStyleClass().add("field-label");
+        return l;
     }
 
     private void showDialog(Exception ex) {
@@ -484,7 +505,7 @@ public class RequesterDashboard {
         Label l = new Label(text);
         l.getStyleClass().add("label-muted");
         l.setWrapText(true);
-        l.setMaxWidth(500);
+        l.setMaxWidth(512);
         return l;
     }
 

@@ -29,7 +29,7 @@ public class RunnerDashboard {
     private final ErrandHubService hub;
     private final User user;
     private final BorderPane root = new BorderPane();
-    private final VBox content = new VBox(10);
+    private final VBox content = new VBox(12);
     private Task<Void> runningTask; // only one AI call at a time
 
     public RunnerDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
@@ -127,7 +127,7 @@ public class RunnerDashboard {
         } else {
             Label summary = new Label("AI reasoning: " + plan.getAiSummary());
             summary.setWrapText(true);
-            summary.setMaxWidth(500);
+            summary.setMaxWidth(512);
             content.getChildren().add(summary);
         }
         for (int i = 0; i < plan.getErrandCount(); i++) {
@@ -206,7 +206,7 @@ public class RunnerDashboard {
         Label note = new Label("From completed and paid errands. A detailed report can be generated from the console menu (Runner > earnings report).");
         note.getStyleClass().add("label-muted");
         note.setWrapText(true);
-        note.setMaxWidth(500);
+        note.setMaxWidth(512);
         content.getChildren().addAll(amount, note);
     }
 
@@ -226,7 +226,7 @@ public class RunnerDashboard {
         VBox row = new VBox(4);
         row.getStyleClass().add("errand-row");
 
-        HBox head = new HBox(10);
+        HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-section");
         Label status = new Label(e.getStatus());
@@ -238,7 +238,7 @@ public class RunnerDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(520);
+        desc.setMaxWidth(512);
         Label route = new Label(e.getPickupLocation() + " > " + e.getDropoffLocation()
                 + "  by " + e.getDeadline());
         route.getStyleClass().add("label-muted");
@@ -284,14 +284,14 @@ public class RunnerDashboard {
         if (r == null) {
             return;
         }
-        StringBuilder stars = new StringBuilder();
-        for (int i = 0; i < r.getStars(); i++) stars.append("*");
         javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(
                 javafx.scene.control.Alert.AlertType.INFORMATION);
         dialog.setTitle("Rating for " + e.getErrandId());
         dialog.setHeaderText(r.getStars() + " / 5 stars from " + e.getRequesterId());
         dialog.setContentText(r.getComment() == null || r.getComment().isEmpty()
                 ? "(no comment)" : r.getComment());
+        dialog.getDialogPane().getStylesheets().add(
+                getClass().getResource("/errandhub.css").toExternalForm());
         dialog.showAndWait();
     }
 
@@ -300,7 +300,7 @@ public class RunnerDashboard {
         VBox row = new VBox(4);
         row.getStyleClass().add("errand-row");
 
-        HBox head = new HBox(10);
+        HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-section");
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
@@ -310,7 +310,7 @@ public class RunnerDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(520);
+        desc.setMaxWidth(512);
         Label route = new Label(e.getPickupLocation() + " > " + e.getDropoffLocation()
                 + "  by " + e.getDeadline() + "  from " + e.getRequesterId());
         route.getStyleClass().add("label-muted");
@@ -318,6 +318,7 @@ public class RunnerDashboard {
         row.getChildren().addAll(head, desc, route);
 
         Button accept = new Button("Accept");
+        accept.getStyleClass().add("button-quiet"); // row-level: quiet, so a list never shows N accent buttons
         accept.setOnAction(ev -> {
             try {
                 hub.acceptErrand(user.getUserId(), e.getErrandId());
@@ -336,6 +337,7 @@ public class RunnerDashboard {
 
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
         Button b = new Button(text);
+        b.getStyleClass().add("button-quiet"); // row-level action: quiet, accent stays screen-level
         b.setOnAction(handler);
         return b;
     }
@@ -350,7 +352,7 @@ public class RunnerDashboard {
         Label l = new Label(text);
         l.getStyleClass().add("label-muted");
         l.setWrapText(true);
-        l.setMaxWidth(500);
+        l.setMaxWidth(512);
         return l;
     }
 }

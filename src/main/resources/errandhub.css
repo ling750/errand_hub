@@ -1,7 +1,10 @@
 /* Campus Errand Hub palette — "campus paper" design language.
-   Roles: accent is the single pointer color (primary actions + errors);
-   ink is body text on paper; muted is quiet text (kept >= 4.5:1 on paper
-   for WCAG contrast). One corner radius (3px), four type sizes only. */
+   Roles: accent is the single pointer color (screen-level primary
+   actions + errors); ink is body text on paper; muted is quiet text
+   (kept >= 4.5:1 on paper for WCAG contrast). One corner radius (3px),
+   four type sizes only. All spacing on the 8-point grid (4/8/12/16/24/32/48);
+   fields 40px, controls 30px, sidebar 240px — per the UI/UX spec in
+   ANTI_VIBE_CHECKLIST.md. */
 
 .root {
     -fx-font-family: "Segoe UI";
@@ -23,10 +26,14 @@
 .label-muted { -fx-text-fill: #6b645c; }
 .label-danger { -fx-text-fill: #b3452c; }
 .label-status { -fx-text-fill: #4e6340; }
+
+/* Short noun label above a form field (field never loses identification,
+   unlike promptText which vanishes while typing). */
+.field-label { -fx-text-fill: #2b2b2b; }
 .label-error {
     -fx-text-fill: #b3452c;
     -fx-wrap-text: true;
-    -fx-max-width: 340px;
+    -fx-max-width: 512px;
 }
 
 .field {
@@ -35,18 +42,21 @@
     -fx-border-color: #cfc8bd;
     -fx-border-width: 1px;
     -fx-background-color: #ffffff;
-    -fx-min-height: 30px;
+    -fx-min-height: 40px;
 }
 .field:focused {
     -fx-border-color: #b3452c;
     -fx-border-width: 2px;
 }
 
+/* Chooser fields stay narrow instead of stretching full width. */
+.field-picker { -fx-max-width: 320px; }
+
 .button {
     -fx-background-color: #b3452c;
     -fx-text-fill: #faf8f4;
     -fx-background-radius: 3px;
-    -fx-padding: 6 14 6 14;
+    -fx-padding: 6 16 6 16;
     -fx-min-height: 30px;
     -fx-cursor: hand;
 }
@@ -57,12 +67,16 @@
 }
 .button:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
+/* Row-level and secondary actions: outlined, never accent — one accent
+   (primary) button per screen, the rest quiet. */
 .button-quiet {
     -fx-background-color: transparent;
     -fx-border-color: #cfc8bd;
     -fx-border-radius: 3px;
     -fx-text-fill: #2b2b2b;
     -fx-min-height: 30px;
+    -fx-padding: 6 16 6 16;
+    -fx-cursor: hand;
 }
 .button-quiet:hover { -fx-border-color: #6b645c; }
 .button-quiet:focused {
@@ -72,7 +86,7 @@
 
 /* Errands render as rows with a hairline separator, not cards. */
 .errand-row {
-    -fx-padding: 8 4 8 4;
+    -fx-padding: 8 8 8 8;
     -fx-border-color: transparent transparent #e7e1d7 transparent;
     -fx-border-width: 0 0 1px 0;
 }
@@ -82,8 +96,8 @@
 
 .sidebar {
     -fx-background-color: #f2ede4;
-    -fx-min-width: 210px;
-    -fx-padding: 18 14 18 14;
+    -fx-min-width: 240px;
+    -fx-padding: 16 16 16 16;
 }
 .sidebar-item {
     -fx-background-color: transparent;
@@ -91,8 +105,8 @@
     -fx-alignment: baseline-left;
     -fx-background-radius: 0px;
     -fx-border-width: 0px;
-    -fx-padding: 6 8 6 8;
-    -fx-min-height: 30px;
+    -fx-padding: 8 8 8 8;
+    -fx-min-height: 32px;
     -fx-cursor: hand;
 }
 .sidebar-item:hover { -fx-background-color: #e7e1d7; }
@@ -118,10 +132,9 @@
     -fx-border-color: #cfc8bd;
     -fx-border-radius: 3px;
     -fx-text-fill: #2b2b2b;
-    -fx-min-height: 18px;
+    -fx-min-height: 24px;
     -fx-min-width: 40px;
     -fx-padding: 0 4 0 4;
-    -fx-font-size: 9px;
     -fx-cursor: hand;
 }
 .stepper-button:hover { -fx-border-color: #6b645c; }
@@ -129,3 +142,23 @@
     -fx-border-color: #2b2b2b;
     -fx-border-width: 2px;
 }
+
+/* Dialogs and alerts share the paper palette instead of Modena grey. */
+.dialog-pane {
+    -fx-background-color: #faf8f4;
+    -fx-text-fill: #2b2b2b;
+}
+.dialog-pane .header-panel {
+    -fx-background-color: #f2ede4;
+}
+.dialog-pane .header-panel .label {
+    -fx-text-fill: #2b2b2b;
+    -fx-font-weight: bold;
+}
+.dialog-pane .button {
+    -fx-background-color: #b3452c;
+    -fx-text-fill: #faf8f4;
+    -fx-background-radius: 3px;
+    -fx-cursor: hand;
+}
+.dialog-pane .button:hover { -fx-background-color: #9c3b25; }
