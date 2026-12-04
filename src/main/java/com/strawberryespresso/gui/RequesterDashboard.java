@@ -479,7 +479,7 @@ public class RequesterDashboard {
         return b;
     }
 
-    private Label fieldLabel(String text) {
+    private static Label fieldLabel(String text) {
         Label l = new Label(text);
         l.getStyleClass().add("field-label");
         return l;
