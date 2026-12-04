@@ -1,10 +1,10 @@
 /* Campus Errand Hub palette — "campus paper" design language.
-   Roles: accent is the single pointer color (screen-level primary
-   actions + errors); ink is body text on paper; muted is quiet text
-   (kept >= 4.5:1 on paper for WCAG contrast). One corner radius (3px),
-   four type sizes only. All spacing on the 8-point grid (4/8/12/16/24/32/48);
-   fields 40px, controls 30px, sidebar 240px — per the UI/UX spec in
-   ANTI_VIBE_CHECKLIST.md. */
+   Roles: accent marks primary actions and errors; ink is body text on
+   paper; muted is quiet text (>= 4.5:1 on paper, WCAG). One corner
+   radius (3px). Type hierarchy (HL, 2026-12-04): title 26 bold,
+   section 18 bold, row heading 16 semibold, body 13, hints 12 — five
+   clearly separated steps so hierarchy is visible at a glance.
+   Spacing on the 8-point grid. */
 
 .root {
     -fx-font-family: "Segoe UI";
@@ -14,15 +14,28 @@
 }
 
 .label { -fx-text-fill: #2b2b2b; }
+
+/* Screen title (login brand, top of a screen). */
 .label-title {
-    -fx-font-size: 20px;
+    -fx-font-size: 26px;
     -fx-font-weight: bold;
     -fx-text-fill: #2b2b2b;
 }
+
+/* Section heading (screen name in the content area). */
 .label-section {
-    -fx-font-size: 15px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
+    -fx-text-fill: #2b2b2b;
 }
+
+/* Row heading (errand id + name inside a row). */
+.label-rowhead {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2b2b2b;
+}
+
 .label-muted { -fx-text-fill: #6b645c; }
 .label-danger { -fx-text-fill: #b3452c; }
 .label-status { -fx-text-fill: #4e6340; }
@@ -42,7 +55,7 @@
     -fx-border-color: #cfc8bd;
     -fx-border-width: 1px;
     -fx-background-color: #ffffff;
-    -fx-min-height: 40px;
+    -fx-min-height: 30px;
 }
 .field:focused {
     -fx-border-color: #b3452c;

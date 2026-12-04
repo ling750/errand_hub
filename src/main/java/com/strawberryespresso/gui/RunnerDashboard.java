@@ -228,7 +228,7 @@ public class RunnerDashboard {
 
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
-        id.getStyleClass().add("label-section");
+        id.getStyleClass().add("label-rowhead");
         Label status = new Label(e.getStatus());
         status.getStyleClass().add("label-status");
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
@@ -302,7 +302,7 @@ public class RunnerDashboard {
 
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
-        id.getStyleClass().add("label-section");
+        id.getStyleClass().add("label-rowhead");
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-muted");
         head.getChildren().addAll(id, pay);
@@ -318,7 +318,6 @@ public class RunnerDashboard {
         row.getChildren().addAll(head, desc, route);
 
         Button accept = new Button("Accept");
-        accept.getStyleClass().add("button-quiet"); // row-level: quiet, so a list never shows N accent buttons
         accept.setOnAction(ev -> {
             try {
                 hub.acceptErrand(user.getUserId(), e.getErrandId());
@@ -337,7 +336,6 @@ public class RunnerDashboard {
 
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
         Button b = new Button(text);
-        b.getStyleClass().add("button-quiet"); // row-level action: quiet, accent stays screen-level
         b.setOnAction(handler);
         return b;
     }

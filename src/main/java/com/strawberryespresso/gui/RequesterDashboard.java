@@ -327,7 +327,7 @@ public class RequesterDashboard {
             Label name = new Label((i + 1) + ". " + ranked[i].getRunner().getName() + " ("
                     + ranked[i].getRunner().getUserId() + ")  score "
                     + String.format("%.0f/100", ranked[i].getScore()));
-            name.getStyleClass().add("label-section");
+            name.getStyleClass().add("label-rowhead");
             Label why = new Label(ranked[i].getExplanation());
             why.setWrapText(true);
             why.setMaxWidth(500);
@@ -360,7 +360,7 @@ public class RequesterDashboard {
 
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
-        id.getStyleClass().add("label-section");
+        id.getStyleClass().add("label-rowhead");
         Label status = new Label(e.getStatus());
         status.getStyleClass().add("label-status");
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
@@ -474,7 +474,6 @@ public class RequesterDashboard {
 
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
         Button b = new Button(text);
-        b.getStyleClass().add("button-quiet"); // row-level action: quiet, accent stays screen-level
         b.setOnAction(handler);
         return b;
     }
