@@ -458,7 +458,16 @@ public class RequesterDashboard {
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
-        // Esc closes the dialog (JavaFX dialog default); no extra button row
+        // with no button types set, Esc would close the pane without a
+        // result and showAndWait() would block forever - so Esc goes
+        // through the same result-setting path as Cancel
+        box.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, key -> {
+            if (key.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                key.consume();
+                dialog.setResult(null);
+                dialog.close();
+            }
+        });
         cancel.setOnAction(ev -> {
             dialog.setResult(null);
             dialog.close();
