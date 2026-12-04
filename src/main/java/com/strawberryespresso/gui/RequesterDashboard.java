@@ -228,12 +228,12 @@ public class RequesterDashboard {
 
             root.getStyleClass().add("errand-row");
             root.getChildren().addAll(number,
-                    fieldLabel("Category"), category,
-                    fieldLabel("Description"), description,
-                    fieldLabel("Pickup location"), pickup,
-                    fieldLabel("Drop-off location"), dropoff,
-                    fieldLabel("Deadline"), deadlineRow,
-                    fieldLabel("Payment (RM 1-500)"), payment,
+                    fieldGroup("Category", category),
+                    fieldGroup("Description", description),
+                    fieldGroup("Pickup location", pickup),
+                    fieldGroup("Drop-off location", dropoff),
+                    fieldGroup("Deadline", deadlineRow),
+                    fieldGroup("Payment (RM 1-500)", payment),
                     remove);
         }
 
@@ -309,7 +309,7 @@ public class RequesterDashboard {
             };
             new Thread(runningTask).start();
         });
-        content.getChildren().addAll(fieldLabel("Errand"), picker, show, results);
+        content.getChildren().addAll(fieldGroup("Errand", picker), show, results);
         if (open.length == 0) {
             content.getChildren().add(muted("Post an errand first - recommendations need an errand to rank for."));
         }
@@ -440,8 +440,8 @@ public class RequesterDashboard {
         error.setAccessibleText("Rating error");
         Button submit = new Button("Submit rating");
         box.getChildren().addAll(new Label("Rate runner " + e.getRunnerId()),
-                fieldLabel("Stars"), stars,
-                fieldLabel("Comment"), comment,
+                fieldGroup("Stars", stars),
+                fieldGroup("Comment", comment),
                 error, submit);
 
         javafx.scene.control.Dialog<Void> dialog = new javafx.scene.control.Dialog<>();
@@ -482,6 +482,13 @@ public class RequesterDashboard {
         Label l = new Label(text);
         l.getStyleClass().add("field-label");
         return l;
+    }
+
+    /** Label and field as one tight group (2px inside; the parent's gap separates groups). */
+    private static VBox fieldGroup(String text, javafx.scene.Node field) {
+        VBox group = new VBox(2);
+        group.getChildren().addAll(fieldLabel(text), field);
+        return group;
     }
 
     private void showDialog(Exception ex) {

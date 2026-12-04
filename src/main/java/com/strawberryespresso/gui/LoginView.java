@@ -77,8 +77,8 @@ public class LoginView {
 
         root.getChildren().clear();
         root.getChildren().addAll(title, subtitle, aiStatus,
-                fieldLabel("User ID"), userId,
-                fieldLabel("Password"), password,
+                fieldGroup("User ID", userId),
+                fieldGroup("Password", password),
                 error, loginButton, registerButton);
     }
 
@@ -131,11 +131,20 @@ public class LoginView {
 
         root.getChildren().clear();
         root.getChildren().addAll(heading,
-                fieldLabel("User ID"), userId,
-                fieldLabel("Full name"), name,
-                fieldLabel("Password"), password,
-                fieldLabel("Base location"), location,
+                fieldGroup("User ID", userId),
+                fieldGroup("Full name", name),
+                fieldGroup("Password", password),
+                fieldGroup("Base location", location),
                 asRunner, error, submit, back);
+    }
+
+    /** Label and field as one tight group (2px inside; the parent's gap separates groups). */
+    private javafx.scene.layout.VBox fieldGroup(String text, javafx.scene.Node field) {
+        javafx.scene.layout.VBox group = new javafx.scene.layout.VBox(2);
+        Label label = new Label(text);
+        label.getStyleClass().add("field-label");
+        group.getChildren().addAll(label, field);
+        return group;
     }
 
     private Label fieldLabel(String text) {
