@@ -5,7 +5,7 @@ import com.strawberryespresso.model.Errand;
 
 /**
  * Manages errands in plain arrays (no Collections). Persists to errands.txt:
- * errandId|requesterId|runnerId|category|description|pickupLocation|dropoffLocation|deadline|payment|status
+ * errandId|requesterId|runnerId|category|description|pickupLocation|dropoffLocation|deadline|payment|status|urgent
  */
 public class ErrandController {
 
@@ -26,9 +26,15 @@ public class ErrandController {
 
     public Errand create(String requesterId, String category, String description,
                          String pickup, String dropoff, String deadline, double payment) {
+        return create(requesterId, category, description, pickup, dropoff, deadline, payment, false);
+    }
+
+    public Errand create(String requesterId, String category, String description,
+                         String pickup, String dropoff, String deadline, double payment,
+                         boolean urgent) {
         if (errandCount >= errands.length) return null;
         Errand e = new Errand(String.format("E%03d", nextId++), requesterId, category,
-                              description, pickup, dropoff, deadline, payment);
+                              description, pickup, dropoff, deadline, payment, urgent);
         errands[errandCount++] = e;
         save();
         return e;
@@ -135,8 +141,10 @@ public class ErrandController {
             if (line.isEmpty()) continue;
             String[] f = TextFileUtil.splitFields(line);
             if (f.length < 10) continue;
+            // legacy lines without field 11 load as not urgent
+            boolean urgent = f.length >= 11 && "1".equals(f[10].trim());
             Errand e = new Errand(f[0], f[1], f[3], f[4], f[5], f[6], f[7],
-                                  parsePayment(f[8]));
+                                  parsePayment(f[8]), urgent);
             e.setRunnerId(f[2]);
             e.setStatus(f[9]);
             errands[errandCount++] = e;
@@ -154,7 +162,8 @@ public class ErrandController {
                     e.getErrandId(), e.getRequesterId(), e.getRunnerId() == null ? "" : e.getRunnerId(),
                     e.getCategory(), e.getDescription(), e.getPickupLocation(),
                     e.getDropoffLocation(), e.getDeadline(),
-                    String.valueOf(e.getPayment()), e.getStatus()});
+                    String.valueOf(e.getPayment()), e.getStatus(),
+                    e.isUrgent() ? "1" : "0"});
         }
         TextFileUtil.writeLines(FILE, lines);
     }

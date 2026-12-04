@@ -15,6 +15,7 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -57,6 +58,7 @@ public class RunnerDashboard {
         addItem(sidebar, "My jobs", this::showAssigned);
         addItem(sidebar, "Plan my day", this::runPlanner);
         addItem(sidebar, "Browse open errands", this::showBrowse);
+        addItem(sidebar, "Saved errands", this::showSaved);
         addItem(sidebar, "Availability", this::showAvailability);
         addItem(sidebar, "Earnings", this::showEarnings);
         addItem(sidebar, "Switch to Requester", () -> switchRole());
@@ -157,28 +159,94 @@ public class RunnerDashboard {
         return m == 0 ? h + " h" : h + " h " + m + " min";
     }
 
-    /** Open errands, newest first row list, with an Accept button per row. */
+    /** Browse with smart search: keyword, price range, pickup, urgent-only filters. */
     private void showBrowse() {
         content.getChildren().clear();
         content.getChildren().add(title("Browse open errands"));
-        Errand[] open = hub.browseOpenErrands();
-        // a runner can't accept their own errands, so don't show them here
-        int n = 0;
-        for (int i = 0; i < open.length; i++) {
-            if (!user.getUserId().equals(open[i].getRequesterId())) n++;
+
+        TextField keyword = new TextField();
+        keyword.setPromptText("e.g. parcel, lunch");
+        keyword.getStyleClass().add("field");
+        keyword.setMaxWidth(264);
+        TextField minPay = new TextField();
+        minPay.setPromptText("Min RM");
+        minPay.getStyleClass().add("field");
+        minPay.setMaxWidth(96);
+        TextField maxPay = new TextField();
+        maxPay.setPromptText("Max RM");
+        maxPay.getStyleClass().add("field");
+        maxPay.setMaxWidth(96);
+        for (TextField payField : new TextField[]{minPay, maxPay}) {
+            payField.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
+                String newText = change.getControlNewText();
+                if (newText.matches("\\d{0,3}(\\.\\d{0,2})?")) {
+                    return change;
+                }
+                return null;
+            }));
         }
-        Errand[] browsable = new Errand[n];
-        int k = 0;
-        for (int i = 0; i < open.length; i++) {
-            if (!user.getUserId().equals(open[i].getRequesterId())) browsable[k++] = open[i];
-        }
-        if (browsable.length == 0) {
-            content.getChildren().add(muted("Nothing open right now. Check back later."));
+
+        final String[] pickupValue = {null};
+        javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Any pickup location",
+                value -> pickupValue[0] = value);
+        pickup.getStyleClass().add("field");
+        pickup.setMaxWidth(200);
+        javafx.scene.control.CheckBox urgentOnly = new javafx.scene.control.CheckBox("Urgent only");
+
+        Button search = new Button("Search");
+        search.setOnAction(ev -> renderBrowseResults(searchErrands(keyword.getText(),
+                minPay.getText(), maxPay.getText(), pickupValue[0], urgentOnly.isSelected())));
+
+        HBox filters = new HBox(8);
+        filters.getChildren().addAll(keyword, minPay, maxPay, pickup, urgentOnly, search);
+        content.getChildren().add(filters);
+
+        // unfiltered initial view (own errands excluded)
+        renderBrowseResults(searchErrands("", "", "", null, false));
+    }
+
+    /** Runs the facade search with the typed filters (blank = no filter). */
+    private Errand[] searchErrands(String keyword, String minPay, String maxPay,
+                                    String pickup, boolean urgentOnly) {
+        double min = 0, max = 0;
+        try {
+            if (!minPay.trim().isEmpty()) min = Double.parseDouble(minPay.trim());
+        } catch (NumberFormatException ignored) { }
+        try {
+            if (!maxPay.trim().isEmpty()) max = Double.parseDouble(maxPay.trim());
+        } catch (NumberFormatException ignored) { }
+        return hub.searchErrands(keyword, min, max, pickup, urgentOnly, user.getUserId());
+    }
+
+    /** Renders the result cards under the filter bar. */
+    private void renderBrowseResults(Errand[] results) {
+        // remove previous result cards, keep title + filter bar
+        content.getChildren().removeIf(node -> "browse-result".equals(node.getId()));
+        if (results.length == 0) {
+            Label none = muted("Nothing matches those filters. Clear them and search again.");
+            none.setId("browse-result");
+            content.getChildren().add(none);
             return;
         }
-        for (Errand e : browsable) {
+        for (Errand e : results) {
             VBox row = browseRow(e);
+            row.setId("browse-result");
             content.getChildren().add(row);
+        }
+    }
+
+    /** The runner's saved errands, with Unsave and Accept where still Pending. */
+    private void showSaved() {
+        content.getChildren().clear();
+        content.getChildren().add(title("Saved errands"));
+        Errand[] savedErrands = hub.savedErrandsFor(user.getUserId());
+        if (savedErrands.length == 0) {
+            content.getChildren().add(muted("Nothing saved yet. Browse open errands and "
+                    + "save the interesting ones."));
+            return;
+        }
+        for (Errand e : savedErrands) {
+            content.getChildren().add(savedRow(e));
         }
     }
 
@@ -222,7 +290,6 @@ public class RunnerDashboard {
 
     // --- rows ---------------------------------------------------------------
 
-    /** Assigned job row: Start when Confirmed, Complete when In Progress. */
     /** One of the runner's jobs as a card: id, badge, price, meta dots, action. */
     private VBox jobRow(Errand e) {
         VBox row = new VBox(8);
@@ -236,7 +303,7 @@ public class RunnerDashboard {
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, badge, spacer, pay);
+        head.getChildren().addAll(id, badge, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -272,10 +339,21 @@ public class RunnerDashboard {
                 actions.getChildren().add(action("See rating", ev -> showRatingDialog(e)));
             }
         }
+        if (hub.isChatOpen(e)) {
+            actions.getChildren().add(chatButton(e));
+        }
         if (!actions.getChildren().isEmpty()) {
             row.getChildren().add(actions);
         }
         return row;
+    }
+
+    /** Opens the errand chat with the requester. */
+    private Button chatButton(Errand e) {
+        Button chat = new Button("Chat");
+        chat.getStyleClass().add("button-quiet");
+        chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
+        return chat;
     }
 
     /** Shows the requester's rating (stars + comment) for one of the runner's jobs. */
@@ -295,7 +373,7 @@ public class RunnerDashboard {
         dialog.showAndWait();
     }
 
-    /** Browse card with an Accept button; hidden for the requester's own errands. */
+    /** Browse card with Accept and Save/Unsave; urgent errands carry a badge. */
     private VBox browseRow(Errand e) {
         VBox row = new VBox(8);
         row.getStyleClass().add("card");
@@ -307,7 +385,7 @@ public class RunnerDashboard {
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, spacer, pay);
+        head.getChildren().addAll(id, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -329,8 +407,84 @@ public class RunnerDashboard {
                 }
             }
         });
-        row.getChildren().add(accept);
+
+        // toggle save state; the browse list itself keeps its filters
+        final String[] savedState = {hub.isSavedBy(user.getUserId(), e.getErrandId()) ? "saved" : ""};
+        Button saveToggle = new Button(savedState[0].isEmpty() ? "Save" : "Unsave");
+        saveToggle.getStyleClass().add("button-quiet");
+        saveToggle.setOnAction(ev -> {
+            if (savedState[0].isEmpty()) {
+                hub.saveErrand(user.getUserId(), e.getErrandId());
+                savedState[0] = "saved";
+                saveToggle.setText("Unsave");
+            } else {
+                hub.unsaveErrand(user.getUserId(), e.getErrandId());
+                savedState[0] = "";
+                saveToggle.setText("Save");
+            }
+        });
+
+        HBox buttons = new HBox(8);
+        buttons.getChildren().addAll(accept, saveToggle);
+        row.getChildren().add(buttons);
         return row;
+    }
+
+    /** Saved-errand card: Unsave, plus Accept while still Pending. */
+    private VBox savedRow(Errand e) {
+        VBox row = new VBox(8);
+        row.getStyleClass().add("card");
+
+        HBox head = new HBox(8);
+        Label id = new Label(e.getErrandId());
+        id.getStyleClass().add("label-rowhead");
+        Label badge = statusBadge(e.getStatus());
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
+        pay.getStyleClass().add("label-price");
+        head.getChildren().addAll(id, badge, urgentBadge(e), spacer, pay);
+
+        Label desc = new Label(e.getCategory() + " - " + e.getDescription());
+        desc.getStyleClass().add("errand-desc");
+        desc.setWrapText(true);
+        desc.setMaxWidth(512);
+
+        row.getChildren().addAll(head, desc, metaRow(e));
+
+        HBox buttons = new HBox(8);
+        Button unsave = new Button("Unsave");
+        unsave.getStyleClass().add("button-quiet");
+        unsave.setOnAction(ev -> showSaved());
+        buttons.getChildren().add(unsave);
+        if (Errand.STATUS_PENDING.equals(e.getStatus())) {
+            Button accept = new Button("Accept");
+            accept.setOnAction(ev -> {
+                try {
+                    hub.acceptErrand(user.getUserId(), e.getErrandId());
+                    showAssigned();
+                } catch (ErrandNotFoundException | BusinessRuleException ex) {
+                    if (ex instanceof ErrandNotFoundException enfe) {
+                        DialogUtil.showErrandNotFound(enfe);
+                    } else {
+                        DialogUtil.showBusinessRule((BusinessRuleException) ex);
+                    }
+                }
+            });
+            buttons.getChildren().add(accept);
+        }
+        row.getChildren().add(buttons);
+        return row;
+    }
+
+    /** "URGENT" badge for requester-flagged errands (worded, never colour alone). */
+    private Label urgentBadge(Errand e) {
+        if (!e.isUrgent()) {
+            return null;
+        }
+        Label badge = new Label("URGENT");
+        badge.getStyleClass().addAll("badge", "badge-urgent");
+        return badge;
     }
 
     /** Worded status badge; the colour always comes with the word. */

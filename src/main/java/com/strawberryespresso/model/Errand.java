@@ -19,9 +19,11 @@ public class Errand {
     private String deadline;      // yyyy-MM-dd HH:mm
     private double payment;       // agreed amount, simulated
     private String status;
+    private boolean urgent;       // requester-flagged: needs immediate attention
 
     public Errand(String errandId, String requesterId, String category, String description,
-                  String pickupLocation, String dropoffLocation, String deadline, double payment) {
+                  String pickupLocation, String dropoffLocation, String deadline, double payment,
+                  boolean urgent) {
         this.errandId = errandId;
         this.requesterId = requesterId;
         this.category = category;
@@ -30,6 +32,7 @@ public class Errand {
         this.dropoffLocation = dropoffLocation;
         this.deadline = deadline;
         this.payment = payment;
+        this.urgent = urgent;
         this.status = STATUS_PENDING;
     }
 
@@ -43,7 +46,9 @@ public class Errand {
     public String getDeadline() { return deadline; }
     public double getPayment() { return payment; }
     public String getStatus() { return status; }
+    public boolean isUrgent() { return urgent; }
 
     public void setRunnerId(String runnerId) { this.runnerId = runnerId; }
     public void setStatus(String status) { this.status = status; }
+    public void setUrgent(boolean urgent) { this.urgent = urgent; }
 }

@@ -30,6 +30,24 @@ Example: `elin|Elin Lim|pass123|RN|RUNNER|1|UM Post Office`
 | deadline | `yyyy-MM-dd HH:mm` |
 | payment | offered amount in RM |
 | status | `Pending` / `Accepted` / `Completed` — payment and rating state live in payments.txt / ratings.txt |
+| urgent | `1`/`0` — requester-flagged as needing immediate attention (lines without this field load as `0`) |
+
+## data/messages.txt — one line per chat message
+
+| Field | Meaning |
+|---|---|
+| messageId | `M` + zero-padded number, e.g. `M001` |
+| errandId | which errand's thread the message belongs to |
+| senderId | requester or assigned runner |
+| text | single-line free text |
+| timestamp | `yyyy-MM-dd HH:mm`, stamped when sent |
+
+## data/saved.txt — one line per saved errand
+
+| Field | Meaning |
+|---|---|
+| runnerId | who saved it |
+| errandId | the saved errand |
 
 ## data/ratings.txt — one line per rating
 

@@ -59,6 +59,10 @@
     -fx-background-color: #2a9dbf;
     -fx-text-fill: #ffffff;
 }
+.badge-urgent {
+    -fx-background-color: #e76f51;
+    -fx-text-fill: #ffffff;
+}
 .label-status { -fx-text-fill: #1e7a94; }
 
 /* Price emphasized at the card's top-right. */
@@ -220,3 +224,14 @@
     -fx-cursor: hand;
 }
 .dialog-pane .button:hover { -fx-background-color: #227f9c; }
+
+/* Chat dialog: thread list + message bubbles. */
+.chat-scroll, .chat-scroll .viewport { -fx-background-color: #ffffff; }
+.chat-message {
+    -fx-background-color: #f6f1e7;
+    -fx-background-radius: 6px;
+    -fx-padding: 6 10 6 10;
+    -fx-text-fill: #264653;
+}
+.label-sender { -fx-text-fill: #1e7a94; -fx-font-size: 12px; }
+.label-sender-own { -fx-text-fill: #e76f51; -fx-font-size: 12px; -fx-font-weight: bold; }

@@ -7,6 +7,7 @@ import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.model.MatchResult;
+import com.strawberryespresso.model.Message;
 import com.strawberryespresso.model.Payment;
 import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
@@ -105,21 +106,23 @@ public class ConsoleMenu {
         System.out.println("--- Requester: " + currentUser.getName() + " ---");
         System.out.println("1. Post a new errand");
         System.out.println("2. View recommended runners for an errand");
-        System.out.println("3. Record payment for a completed errand");
-        System.out.println("4. Mark payment as paid");
-        System.out.println("5. Rate a runner");
-        System.out.println("6. View my posted errands");
-        System.out.println("7. Switch to Runner role");
+        System.out.println("3. Chat with a runner about an errand");
+        System.out.println("4. Record payment for a completed errand");
+        System.out.println("5. Mark payment as paid");
+        System.out.println("6. Rate a runner");
+        System.out.println("7. View my posted errands");
+        System.out.println("8. Switch to Runner role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
             case 1 -> doPostErrand();
             case 2 -> doRecommend();
-            case 3 -> doRecordPayment();
-            case 4 -> doMarkPaid();
-            case 5 -> doRate();
-            case 6 -> listErrands(hub.myPostedErrands(currentUser.getUserId()));
-            case 7 -> doSwitchRole();
+            case 3 -> doChat(true);
+            case 4 -> doRecordPayment();
+            case 5 -> doMarkPaid();
+            case 6 -> doRate();
+            case 7 -> listErrands(hub.myPostedErrands(currentUser.getUserId()));
+            case 8 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -129,29 +132,35 @@ public class ConsoleMenu {
     private void runnerMenu() {
         System.out.println();
         System.out.println("--- Runner: " + currentUser.getName() + " ---");
-        System.out.println("1. Browse open errands");
+        System.out.println("1. Search open errands (filters)");
         System.out.println("2. Accept an errand");
         System.out.println("3. Plan my day (AI route planner)");
         System.out.println("4. Complete an errand");
         System.out.println("5. View my assigned errands");
-        System.out.println("6. View my earnings");
-        System.out.println("7. Toggle availability");
-        System.out.println("8. Switch to Requester role");
+        System.out.println("6. Chat with a requester about an errand");
+        System.out.println("7. Save / unsave an errand");
+        System.out.println("8. View my saved errands");
+        System.out.println("9. View my earnings");
+        System.out.println("10. Toggle availability");
+        System.out.println("11. Switch to Requester role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
-            case 1 -> listErrands(hub.browseOpenErrands());
+            case 1 -> doSearch();
             case 2 -> doAccept();
             case 3 -> doPlan();
             case 4 -> doComplete();
             case 5 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
-            case 6 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
-            case 7 -> {
+            case 6 -> doChat(false);
+            case 7 -> doToggleSave();
+            case 8 -> listErrands(hub.savedErrandsFor(currentUser.getUserId()));
+            case 9 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
+            case 10 -> {
                 boolean available = readInt("Set availability (1) available / (0) unavailable: ") == 1;
                 hub.setAvailability(currentUser.getUserId(), available);
                 System.out.println(available ? "You are now AVAILABLE for errands." : "You are now UNAVAILABLE.");
             }
-            case 8 -> doSwitchRole();
+            case 11 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -170,9 +179,11 @@ public class ConsoleMenu {
             String deadline = in.nextLine().trim();
             System.out.print("Offered payment (RM 1-500): ");
             double payment = Double.parseDouble(in.nextLine().trim());
+            boolean urgent = readInt("Urgent (1) yes / (0) no: ") == 1;
             Errand e = hub.createErrand(currentUser.getUserId(), category, description,
-                    pickup, dropoff, deadline, payment);
-            System.out.println("Posted " + e.getErrandId() + ". Check recommendations next.");
+                    pickup, dropoff, deadline, payment, urgent);
+            System.out.println("Posted " + e.getErrandId() + (urgent ? " [URGENT]" : "")
+                    + ". Check recommendations next.");
         } catch (InvalidInputException | BusinessRuleException ex) {
             System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
         } catch (NumberFormatException ex) {
@@ -300,6 +311,92 @@ public class ConsoleMenu {
         }
     }
 
+    /** Smart search: filters open errands (blank/0 = no filter on that axis). */
+    private void doSearch() {
+        System.out.print("Keyword (blank = any): ");
+        String keyword = in.nextLine().trim();
+        System.out.print("Min payment RM (blank = any): ");
+        String minRaw = in.nextLine().trim();
+        System.out.print("Max payment RM (blank = any): ");
+        String maxRaw = in.nextLine().trim();
+        String[] landmarks = CampusMap.getLandmarks();
+        System.out.println("Pickup location: 0 = any");
+        for (int i = 0; i < landmarks.length; i++) {
+            System.out.println("  " + (i + 1) + ". " + landmarks[i]);
+        }
+        int pick = readInt("Number: ");
+        String pickup = (pick >= 1 && pick <= landmarks.length) ? landmarks[pick - 1] : null;
+        boolean urgentOnly = readInt("Urgent only (1) yes / (0) no: ") == 1;
+
+        double min = 0, max = 0;
+        try {
+            if (!minRaw.isEmpty()) min = Double.parseDouble(minRaw);
+        } catch (NumberFormatException ex) {
+            System.out.println("Min payment ignored - not a number.");
+        }
+        try {
+            if (!maxRaw.isEmpty()) max = Double.parseDouble(maxRaw);
+        } catch (NumberFormatException ex) {
+            System.out.println("Max payment ignored - not a number.");
+        }
+
+        Errand[] results = hub.searchErrands(keyword, min, max, pickup, urgentOnly,
+                currentUser.getUserId());
+        if (results.length == 0) {
+            System.out.println("Nothing matches those filters. Clear them and try again.");
+            return;
+        }
+        listErrands(results);
+    }
+
+    /** Chat: shows the errand's thread, then sends until the user enters blank. */
+    private void doChat(boolean asRequester) {
+        System.out.print("Errand ID: ");
+        String errandId = in.nextLine().trim();
+        try {
+            Message[] thread = asRequester
+                    ? hub.messagesFor(errandId, currentUser.getUserId())
+                    : hub.messagesForRunner(errandId, currentUser.getUserId());
+            if (thread.length == 0) {
+                System.out.println("No messages yet - start the conversation.");
+            } else {
+                for (int i = 0; i < thread.length; i++) {
+                    Message m = thread[i];
+                    String who = m.getSenderId().equals(currentUser.getUserId()) ? "You" : m.getSenderId();
+                    System.out.println("[" + m.getTimestamp() + "] " + who + ": " + m.getText());
+                }
+            }
+            System.out.println("Type a message to send (blank = stop): ");
+            while (true) {
+                System.out.print("> ");
+                String text = in.nextLine().trim();
+                if (text.isEmpty()) return;
+                try {
+                    hub.sendMessage(currentUser.getUserId(), errandId, text);
+                    System.out.println("Sent.");
+                } catch (InvalidInputException | ErrandNotFoundException | BusinessRuleException ex) {
+                    System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
+                    return;
+                }
+            }
+        } catch (ErrandNotFoundException | BusinessRuleException ex) {
+            System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
+        }
+    }
+
+    /** Saves or unsaves an errand for the logged-in runner. */
+    private void doToggleSave() {
+        System.out.print("Errand ID: ");
+        String errandId = in.nextLine().trim();
+        if (hub.isSavedBy(currentUser.getUserId(), errandId)) {
+            hub.unsaveErrand(currentUser.getUserId(), errandId);
+            System.out.println("Removed " + errandId + " from your saved errands.");
+        } else {
+            hub.saveErrand(currentUser.getUserId(), errandId);
+            System.out.println("Saved " + errandId + ". View it under 'my saved errands'.");
+        }
+    }
+
     /** Lists errands in a compact table; friendly message when empty. */
     private void listErrands(Errand[] errands) {
         if (errands.length == 0) {
@@ -308,7 +405,8 @@ public class ConsoleMenu {
         }
         for (int i = 0; i < errands.length; i++) {
             Errand e = errands[i];
-            System.out.println(e.getErrandId() + " [" + e.getStatus() + "] " + e.getCategory()
+            System.out.println(e.getErrandId() + " [" + e.getStatus() + "]"
+                    + (e.isUrgent() ? " [URGENT]" : "") + " " + e.getCategory()
                     + " - " + e.getDescription());
             System.out.println("    " + e.getPickupLocation() + " > " + e.getDropoffLocation()
                     + "  by " + e.getDeadline() + "  RM " + e.getPayment()

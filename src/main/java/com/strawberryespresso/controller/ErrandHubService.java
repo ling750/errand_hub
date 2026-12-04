@@ -7,6 +7,7 @@ import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.model.MatchResult;
+import com.strawberryespresso.model.Message;
 import com.strawberryespresso.model.Payment;
 import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
@@ -27,6 +28,8 @@ public class ErrandHubService {
     private final ErrandController errands;
     private final RatingController ratings;
     private final PaymentController payments;
+    private final MessageController messages;
+    private final SavedController saved;
     private final MatchingService matching;
     private final AIHelper ai;           // null when AI is unavailable (fallback mode)
     private final PlannerService planner;
@@ -36,6 +39,8 @@ public class ErrandHubService {
         errands = new ErrandController();
         ratings = new RatingController();
         payments = new PaymentController();
+        messages = new MessageController();
+        saved = new SavedController();
         matching = new MatchingService(users, errands, ratings);
 
         AIHelper helper = null;
@@ -143,6 +148,14 @@ public class ErrandHubService {
     public Errand createErrand(String requesterId, String category, String description,
                                String pickup, String dropoff, String deadline,
                                double payment) throws InvalidInputException, BusinessRuleException {
+        return createErrand(requesterId, category, description, pickup, dropoff, deadline,
+                payment, false);
+    }
+
+    public Errand createErrand(String requesterId, String category, String description,
+                               String pickup, String dropoff, String deadline,
+                               double payment, boolean urgent)
+            throws InvalidInputException, BusinessRuleException {
         User requester = users.findById(requesterId);
         if (requester == null) throw new BusinessRuleException("Requester not found: " + requesterId);
         if (requester.isRunnerRoleActive()) {
@@ -166,7 +179,8 @@ public class ErrandHubService {
             throw new InvalidInputException("Pickup and drop-off cannot be the same location.");
         }
 
-        return errands.create(requesterId, category, description, pickup, dropoff, deadline, payment);
+        return errands.create(requesterId, category, description, pickup, dropoff, deadline,
+                payment, urgent);
     }
 
     // ---- steps 3-4: matching (deterministic scoring; AI adds explanation) ----
@@ -372,6 +386,132 @@ public class ErrandHubService {
     /** The rating given for this errand, or null when not rated yet. */
     public Rating ratingFor(String errandId) {
         return ratings.findByErrand(errandId);
+    }
+
+    // ---- smart search (runner browse filters) ----
+
+    /**
+     * Filters open errands by keyword (category+description, case-insensitive),
+     * payment range (0 = unbounded side), pickup location (null/empty = any)
+     * and urgency; drops the excludeRequesterId user's own errands.
+     * Result ordered by payment descending.
+     */
+    public Errand[] searchErrands(String keyword, double minPay, double maxPay,
+                                   String pickup, boolean urgentOnly, String excludeRequesterId) {
+        Errand[] open = errands.findOpen();
+        Errand[] temp = new Errand[open.length];
+        int n = 0;
+        for (int i = 0; i < open.length; i++) {
+            Errand e = open[i];
+            if (excludeRequesterId != null && excludeRequesterId.equals(e.getRequesterId())) continue;
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                String hay = (e.getCategory() + " " + e.getDescription()).toLowerCase();
+                if (!hay.contains(keyword.trim().toLowerCase())) continue;
+            }
+            if (minPay > 0 && e.getPayment() < minPay) continue;
+            if (maxPay > 0 && e.getPayment() > maxPay) continue;
+            if (pickup != null && !pickup.trim().isEmpty() && !pickup.equalsIgnoreCase(e.getPickupLocation())) continue;
+            if (urgentOnly && !e.isUrgent()) continue;
+            temp[n++] = e;
+        }
+
+        // selection sort by payment descending (plain loops, no Collections)
+        for (int i = 0; i < n - 1; i++) {
+            int best = i;
+            for (int j = i + 1; j < n; j++) {
+                if (temp[j].getPayment() > temp[best].getPayment()) best = j;
+            }
+            if (best != i) {
+                Errand t = temp[i]; temp[i] = temp[best]; temp[best] = t;
+            }
+        }
+
+        Errand[] result = new Errand[n];
+        for (int i = 0; i < n; i++) result[i] = temp[i];
+        return result;
+    }
+
+    // ---- in-app chat (requester + assigned runner, from acceptance onward) ----
+
+    /** True when a runner is assigned and the errand is Accepted or Completed. */
+    public boolean isChatOpen(Errand e) {
+        return e != null
+                && e.getRunnerId() != null && !e.getRunnerId().isEmpty()
+                && (Errand.STATUS_ACCEPTED.equals(e.getStatus())
+                    || Errand.STATUS_COMPLETED.equals(e.getStatus()));
+    }
+
+    /** Sends a message in the errand's thread; sender must be a chat participant. */
+    public void sendMessage(String senderId, String errandId, String text)
+            throws ErrandNotFoundException, BusinessRuleException, InvalidInputException {
+        Errand e = requireErrand(errandId);
+        Validator.requireText(text, "Message");
+        boolean isRequester = e.getRequesterId().equals(senderId);
+        boolean isAssignedRunner = senderId.equals(e.getRunnerId());
+        if (!isRequester && !isAssignedRunner) {
+            throw new BusinessRuleException(
+                    "Only the requester and the assigned runner can chat about this errand.");
+        }
+        if (!isChatOpen(e)) {
+            throw new BusinessRuleException(
+                    "Chat opens once a runner has accepted the errand (status: " + e.getStatus() + ").");
+        }
+        messages.add(errandId, senderId, text);
+    }
+
+    /** Message thread for the requester side. */
+    public Message[] messagesFor(String errandId, String requesterId)
+            throws ErrandNotFoundException, BusinessRuleException {
+        Errand e = requireErrand(errandId);
+        if (!e.getRequesterId().equals(requesterId)) {
+            throw new BusinessRuleException("Only the requester can read this errand's chat.");
+        }
+        return messages.findByErrand(errandId);
+    }
+
+    /** Message thread for the assigned runner side. */
+    public Message[] messagesForRunner(String errandId, String runnerId)
+            throws ErrandNotFoundException, BusinessRuleException {
+        Errand e = requireErrand(errandId);
+        if (!runnerId.equals(e.getRunnerId())) {
+            throw new BusinessRuleException("Only the assigned runner can read this errand's chat.");
+        }
+        return messages.findByErrand(errandId);
+    }
+
+    // ---- saved errands (runner bookmarks) ----
+
+    public boolean isSavedBy(String runnerId, String errandId) {
+        return saved.isSaved(runnerId, errandId);
+    }
+
+    public void saveErrand(String runnerId, String errandId) {
+        saved.add(runnerId, errandId);
+    }
+
+    public void unsaveErrand(String runnerId, String errandId) {
+        saved.remove(runnerId, errandId);
+    }
+
+    /** The runner's saved errands as Errand objects, in save order. */
+    public Errand[] savedErrandsFor(String runnerId) {
+        String[] ids = saved.errandIdsFor(runnerId);
+        Errand[] temp = new Errand[ids.length];
+        int n = 0;
+        for (int i = 0; i < ids.length; i++) {
+            Errand e = errands.findById(ids[i]);
+            if (e != null) temp[n++] = e;
+        }
+        Errand[] result = new Errand[n];
+        for (int i = 0; i < n; i++) result[i] = temp[i];
+        return result;
+    }
+
+    // ---- urgent flag ----
+
+    public boolean isUrgent(String errandId) {
+        Errand e = errands.findById(errandId);
+        return e != null && e.isUrgent();
     }
 
     private Errand requireErrand(String errandId) throws ErrandNotFoundException {

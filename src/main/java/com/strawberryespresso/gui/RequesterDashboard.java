@@ -151,7 +151,7 @@ public class RequesterDashboard {
                     hub.createErrand(user.getUserId(), rows[i].category.getText().trim(),
                             rows[i].description.getText().trim(), rows[i].pickupValue[0],
                             rows[i].dropoffValue[0], rows[i].deadlineText(),
-                            rows[i].parsePayment());
+                            rows[i].parsePayment(), rows[i].urgent.isSelected());
                     okCount++;
                 } catch (InvalidInputException | BusinessRuleException ex) {
                     failures[failureCount++] = "Row " + (i + 1) + ": " + ex.getMessage();
@@ -189,6 +189,8 @@ public class RequesterDashboard {
         final javafx.scene.control.DatePicker date = new javafx.scene.control.DatePicker();
         final TimePicker time = new TimePicker();
         final TextField payment = new TextField();
+        final javafx.scene.control.CheckBox urgent = new javafx.scene.control.CheckBox(
+                "Urgent - needs immediate attention");
         private final Label number;
         private final Runnable onRemove;
 
@@ -237,7 +239,7 @@ public class RequesterDashboard {
                     fieldGroup("Drop-off location", dropoff),
                     fieldGroup("Deadline", deadlineRow),
                     fieldGroup("Payment (RM 1-500)", payment),
-                    remove);
+                    urgent, remove);
         }
 
         /** Updates the label after rows shift left on removal. */
@@ -369,11 +371,12 @@ public class RequesterDashboard {
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
         Label badge = statusBadge(e.getStatus());
+        Label urgent = urgentBadge(e);
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, badge, spacer, pay);
+        head.getChildren().addAll(id, badge, urgent, spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -426,7 +429,25 @@ public class RequesterDashboard {
                 row.getChildren().add(actions);
             }
         }
+        if (hub.isChatOpen(e)) {
+            Button chat = new Button("Chat with " + e.getRunnerId());
+            chat.getStyleClass().add("button-quiet");
+            chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
+            HBox chatRow = new HBox(8);
+            chatRow.getChildren().add(chat);
+            row.getChildren().add(chatRow);
+        }
         return row;
+    }
+
+    /** "URGENT" badge for flagged errands (worded, never colour alone). */
+    private Label urgentBadge(Errand e) {
+        if (!e.isUrgent()) {
+            return null;
+        }
+        Label badge = new Label("URGENT");
+        badge.getStyleClass().addAll("badge", "badge-urgent");
+        return badge;
     }
 
     /** Worded status badge; the colour always comes with the word. */
