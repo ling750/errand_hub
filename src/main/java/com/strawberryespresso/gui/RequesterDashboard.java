@@ -173,7 +173,9 @@ public class RequesterDashboard {
             }
         });
 
-        content.getChildren().addAll(rowsBox, add, error, post);
+        HBox buttonRow = new HBox(8);
+        buttonRow.getChildren().addAll(add, post);
+        content.getChildren().addAll(rowsBox, error, buttonRow);
     }
 
     /** One editable row of the batch-entry form; fields are package-visible to the owner. */
@@ -309,7 +311,10 @@ public class RequesterDashboard {
             };
             new Thread(runningTask).start();
         });
-        content.getChildren().addAll(fieldGroup("Errand", picker), show, results);
+        // button sits tight under the picker, like a label-to-field pair
+        VBox pickerAndButton = new VBox(2);
+        pickerAndButton.getChildren().addAll(fieldGroup("Errand", picker), show);
+        content.getChildren().addAll(pickerAndButton, results);
         if (open.length == 0) {
             content.getChildren().add(muted("Post an errand first - recommendations need an errand to rank for."));
         }
@@ -425,7 +430,7 @@ public class RequesterDashboard {
         return row;
     }
 
-    /** Small rating pop-up: stars 1-5 plus a comment. */
+    /** Small rating pop-up: stars 1-5 plus a comment, Submit and Cancel side by side. */
     private void rateDialog(Errand e) {
         VBox box = new VBox(8);
         final Integer[] picked = {null};
@@ -439,20 +444,25 @@ public class RequesterDashboard {
         error.getStyleClass().add("label-error");
         error.setAccessibleText("Rating error");
         Button submit = new Button("Submit rating");
+        Button cancel = new Button("Cancel");
+        cancel.getStyleClass().add("button-quiet");
+        HBox buttons = new HBox(8);
+        buttons.getChildren().addAll(submit, cancel);
         box.getChildren().addAll(new Label("Rate runner " + e.getRunnerId()),
                 fieldGroup("Stars", stars),
                 fieldGroup("Comment", comment),
-                error, submit);
+                error, buttons);
 
         javafx.scene.control.Dialog<Void> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Rate runner");
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
-        // CANCEL maps to the Esc key; CLOSE stays for the X button
-        dialog.getDialogPane().getButtonTypes().addAll(
-                javafx.scene.control.ButtonType.CANCEL,
-                javafx.scene.control.ButtonType.CLOSE);
+        // Esc closes the dialog (JavaFX dialog default); no extra button row
+        cancel.setOnAction(ev -> {
+            dialog.setResult(null);
+            dialog.close();
+        });
         submit.setOnAction(ev -> {
             if (picked[0] == null) {
                 error.setText("Pick a star rating first.");

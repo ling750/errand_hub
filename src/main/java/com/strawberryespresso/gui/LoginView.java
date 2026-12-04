@@ -76,10 +76,12 @@ public class LoginView {
         registerButton.setOnAction(e -> buildRegister());
 
         root.getChildren().clear();
+        javafx.scene.layout.HBox buttonRow = new javafx.scene.layout.HBox(8);
+        buttonRow.getChildren().addAll(loginButton, registerButton);
         root.getChildren().addAll(title, subtitle, aiStatus,
                 fieldGroup("User ID", userId),
                 fieldGroup("Password", password),
-                error, loginButton, registerButton);
+                error, buttonRow);
     }
 
     /** Swaps the scene content to the registration form. */
@@ -130,12 +132,14 @@ public class LoginView {
         heading.getStyleClass().add("label-section");
 
         root.getChildren().clear();
+        javafx.scene.layout.HBox buttonRow = new javafx.scene.layout.HBox(8);
+        buttonRow.getChildren().addAll(submit, back);
         root.getChildren().addAll(heading,
                 fieldGroup("User ID", userId),
                 fieldGroup("Full name", name),
                 fieldGroup("Password", password),
                 fieldGroup("Base location", location),
-                asRunner, error, submit, back);
+                asRunner, error, buttonRow);
     }
 
     /** Label and field as one tight group (2px inside; the parent's gap separates groups). */
