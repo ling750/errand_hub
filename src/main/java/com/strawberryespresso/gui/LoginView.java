@@ -36,6 +36,11 @@ public class LoginView {
     private void buildLogin() {
         root.getStyleClass().add("login-root");
 
+        // white card panel holding the whole login form
+        VBox card = new VBox(12);
+        card.getStyleClass().add("login-card");
+        card.setMaxWidth(384);
+
         Label title = new Label("Campus Errand Hub");
         title.getStyleClass().add("label-title");
         Label subtitle = new Label("Students running errands for students — Universiti Malaya.");
@@ -75,13 +80,15 @@ public class LoginView {
         });
         registerButton.setOnAction(e -> buildRegister());
 
-        root.getChildren().clear();
         javafx.scene.layout.HBox buttonRow = new javafx.scene.layout.HBox(8);
         buttonRow.getChildren().addAll(loginButton, registerButton);
-        root.getChildren().addAll(title, subtitle, aiStatus,
+        card.getChildren().addAll(title, subtitle, aiStatus,
                 fieldGroup("User ID", userId),
                 fieldGroup("Password", password),
                 error, buttonRow);
+
+        root.getChildren().clear();
+        root.getChildren().add(card);
     }
 
     /** Swaps the scene content to the registration form. */
@@ -132,14 +139,19 @@ public class LoginView {
         heading.getStyleClass().add("label-section");
 
         root.getChildren().clear();
+        // registration also sits in a white card panel
+        VBox card = new VBox(12);
+        card.getStyleClass().add("login-card");
+        card.setMaxWidth(384);
         javafx.scene.layout.HBox buttonRow = new javafx.scene.layout.HBox(8);
         buttonRow.getChildren().addAll(submit, back);
-        root.getChildren().addAll(heading,
+        card.getChildren().addAll(heading,
                 fieldGroup("User ID", userId),
                 fieldGroup("Full name", name),
                 fieldGroup("Password", password),
                 fieldGroup("Base location", location),
                 asRunner, error, buttonRow);
+        root.getChildren().add(card);
     }
 
     /** Label and field as one tight group (2px inside; the parent's gap separates groups). */

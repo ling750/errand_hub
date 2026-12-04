@@ -12,6 +12,7 @@ import com.strawberryespresso.model.User;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -222,28 +223,27 @@ public class RunnerDashboard {
     // --- rows ---------------------------------------------------------------
 
     /** Assigned job row: Start when Confirmed, Complete when In Progress. */
+    /** One of the runner's jobs as a card: id, badge, price, meta dots, action. */
     private VBox jobRow(Errand e) {
-        VBox row = new VBox(4);
-        row.getStyleClass().add("errand-row");
+        VBox row = new VBox(8);
+        row.getStyleClass().add("card");
 
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
-        Label status = new Label(e.getStatus());
-        status.getStyleClass().add("label-status");
+        Label badge = statusBadge(e.getStatus());
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
-        pay.getStyleClass().add("label-muted");
-        head.getChildren().addAll(id, status, pay);
+        pay.getStyleClass().add("label-price");
+        head.getChildren().addAll(id, badge, spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
         desc.setMaxWidth(512);
-        Label route = new Label(e.getPickupLocation() + " > " + e.getDropoffLocation()
-                + "  by " + e.getDeadline());
-        route.getStyleClass().add("label-muted");
 
-        row.getChildren().addAll(head, desc, route);
+        row.getChildren().addAll(head, desc, metaRow(e));
 
         HBox actions = new HBox(8);
         String s = e.getStatus();
@@ -295,27 +295,26 @@ public class RunnerDashboard {
         dialog.showAndWait();
     }
 
-    /** Browse row with an Accept button; hidden for the requester's own errands. */
+    /** Browse card with an Accept button; hidden for the requester's own errands. */
     private VBox browseRow(Errand e) {
-        VBox row = new VBox(4);
-        row.getStyleClass().add("errand-row");
+        VBox row = new VBox(8);
+        row.getStyleClass().add("card");
 
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
-        pay.getStyleClass().add("label-muted");
-        head.getChildren().addAll(id, pay);
+        pay.getStyleClass().add("label-price");
+        head.getChildren().addAll(id, spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
         desc.setMaxWidth(512);
-        Label route = new Label(e.getPickupLocation() + " > " + e.getDropoffLocation()
-                + "  by " + e.getDeadline() + "  from " + e.getRequesterId());
-        route.getStyleClass().add("label-muted");
 
-        row.getChildren().addAll(head, desc, route);
+        row.getChildren().addAll(head, desc, metaRow(e));
 
         Button accept = new Button("Accept");
         accept.setOnAction(ev -> {
@@ -332,6 +331,39 @@ public class RunnerDashboard {
         });
         row.getChildren().add(accept);
         return row;
+    }
+
+    /** Worded status badge; the colour always comes with the word. */
+    private Label statusBadge(String status) {
+        Label badge = new Label(status);
+        badge.getStyleClass().addAll("badge",
+                Errand.STATUS_PENDING.equals(status) ? "badge-pending"
+                : Errand.STATUS_ACCEPTED.equals(status) ? "badge-accepted"
+                : "badge-completed");
+        return badge;
+    }
+
+    /** Route / deadline / requester as dot + text meta items in one row. */
+    private HBox metaRow(Errand e) {
+        HBox meta = new HBox(16);
+        meta.getChildren().add(metaItem(e.getPickupLocation() + " > " + e.getDropoffLocation(), ""));
+        meta.getChildren().add(metaItem(e.getDeadline(), "meta-dot-peach"));
+        meta.getChildren().add(metaItem(e.getRequesterId(), "meta-dot-saffron"));
+        return meta;
+    }
+
+    private HBox metaItem(String text, String dotStyle) {
+        HBox item = new HBox(6);
+        Region dot = new Region();
+        dot.getStyleClass().add("meta-dot");
+        if (!dotStyle.isEmpty()) {
+            dot.getStyleClass().add(dotStyle);
+        }
+        Label label = new Label(text);
+        label.getStyleClass().add("meta-text");
+        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        item.getChildren().addAll(dot, label);
+        return item;
     }
 
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {

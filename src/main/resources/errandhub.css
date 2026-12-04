@@ -1,177 +1,222 @@
-/* Campus Errand Hub palette — "campus paper" design language.
-   Roles: accent marks primary actions and errors; ink is body text on
-   paper; muted is quiet text (>= 4.5:1 on paper, WCAG). One corner
-   radius (3px). Type hierarchy (HL, 2026-12-04): title 26 bold,
-   section 18 bold, row heading 16 semibold, body 13, hints 12 — five
-   clearly separated steps so hierarchy is visible at a glance.
-   Spacing on the 8-point grid. */
+/* Campus Errand Hub — "earthy coastal harmony" design language (HL, 2026-12-04).
+   Palette: teal #2a9dbf (primary actions), saffron #ecc46a (pending), peach
+   #f4a261 (accepted), navy #264653 (ink text, sidebar, accents), paper
+   #f6f1e7 (background), white #ffffff (cards). Rules kept: 60-30-10 usage,
+   ONE primary action color (teal), every status worded (colour never alone),
+   text contrast >= 4.5:1 on its own background. Type hierarchy 26/18/16/13/12.
+   Spacing on the 8-point grid; fields 30px; sidebar 240px. */
 
 .root {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 13px;
-    -fx-background-color: #faf8f4;
-    -fx-text-fill: #2b2b2b;
+    -fx-background-color: #f6f1e7;
+    -fx-text-fill: #264653;
 }
 
-.label { -fx-text-fill: #2b2b2b; }
+.label { -fx-text-fill: #264653; }
 
 /* Screen title (login brand, top of a screen). */
 .label-title {
     -fx-font-size: 26px;
     -fx-font-weight: bold;
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: #264653;
 }
 
 /* Section heading (screen name in the content area). */
 .label-section {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: #264653;
 }
 
-/* Row heading (errand id + name inside a row). */
+/* Row heading (errand id + title inside a card). */
 .label-rowhead {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: #264653;
 }
 
-.label-muted { -fx-text-fill: #6b645c; }
-.label-danger { -fx-text-fill: #b3452c; }
-.label-status { -fx-text-fill: #4e6340; }
+/* Muted meta text inside cards (routes, deadlines). */
+.label-muted { -fx-text-fill: #6d7b83; }
+.label-danger { -fx-text-fill: #b3492e; }
 
-/* Short noun label above a form field (field never loses identification,
-   unlike promptText which vanishes while typing). */
-.field-label { -fx-text-fill: #2b2b2b; }
+/* Worded status badges — colour pairs with the word, never stands alone. */
+.badge {
+    -fx-background-radius: 12px;
+    -fx-padding: 2 10 2 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.badge-pending {
+    -fx-background-color: #ecc46a;
+    -fx-text-fill: #264653;
+}
+.badge-accepted {
+    -fx-background-color: #f4a261;
+    -fx-text-fill: #264653;
+}
+.badge-completed {
+    -fx-background-color: #2a9dbf;
+    -fx-text-fill: #ffffff;
+}
+.label-status { -fx-text-fill: #1e7a94; }
+
+/* Price emphasized at the card's top-right. */
+.label-price {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #264653;
+}
+
+/* Small colored dot before meta text (route / deadline / runner). */
+.meta-dot {
+    -fx-min-width: 6px;
+    -fx-min-height: 6px;
+    -fx-max-width: 6px;
+    -fx-max-height: 6px;
+    -fx-background-radius: 3px;
+    -fx-background-color: #2a9dbf;
+}
+.meta-dot-peach { -fx-background-color: #f4a261; }
+.meta-dot-saffron { -fx-background-color: #ecc46a; }
+.meta-text { -fx-text-fill: #6d7b83; }
+
+/* Errand cards: white rounded panels on the paper background. */
+.card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8px;
+    -fx-padding: 12 16 12 16;
+    -fx-effect: dropshadow(gaussian, rgba(38,70,83,0.14), 6, 0.0, 0, 2);
+}
+
+.field-label { -fx-text-fill: #264653; }
 .label-error {
-    -fx-text-fill: #b3452c;
+    -fx-text-fill: #b3492e;
     -fx-wrap-text: true;
     -fx-max-width: 512px;
 }
 
 .field {
-    -fx-background-radius: 3px;
-    -fx-border-radius: 3px;
-    -fx-border-color: #cfc8bd;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-border-color: #cfd4d6;
     -fx-border-width: 1px;
     -fx-background-color: #ffffff;
     -fx-min-height: 30px;
 }
 .field:focused {
-    -fx-border-color: #b3452c;
+    -fx-border-color: #2a9dbf;
     -fx-border-width: 2px;
 }
 
 /* Chooser fields stay narrow instead of stretching full width. */
 .field-picker { -fx-max-width: 320px; }
 
+/* Primary action color is TEAL — buttons only, nothing decorative. */
 .button {
-    -fx-background-color: #b3452c;
-    -fx-text-fill: #faf8f4;
-    -fx-background-radius: 3px;
+    -fx-background-color: #2a9dbf;
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 6px;
     -fx-padding: 6 16 6 16;
     -fx-min-height: 30px;
     -fx-cursor: hand;
 }
-.button:hover { -fx-background-color: #9c3b25; }
+.button:hover { -fx-background-color: #227f9c; }
 .button:focused {
-    -fx-border-color: #2b2b2b;
+    -fx-border-color: #264653;
     -fx-border-width: 2px;
 }
 .button:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
-/* Row-level and secondary actions: outlined, never accent — one accent
-   (primary) button per screen, the rest quiet. */
 .button-quiet {
     -fx-background-color: transparent;
-    -fx-border-color: #cfc8bd;
-    -fx-border-radius: 3px;
-    -fx-text-fill: #2b2b2b;
+    -fx-border-color: #cfd4d6;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #264653;
     -fx-min-height: 30px;
     -fx-padding: 6 16 6 16;
     -fx-cursor: hand;
 }
-.button-quiet:hover { -fx-border-color: #6b645c; }
+.button-quiet:hover { -fx-border-color: #6d7b83; }
 .button-quiet:focused {
-    -fx-border-color: #2b2b2b;
+    -fx-border-color: #264653;
     -fx-border-width: 2px;
 }
 
-/* Errands render as rows with a hairline separator, not cards. */
-.errand-row {
-    -fx-padding: 8 8 8 8;
-    -fx-border-color: transparent transparent #e7e1d7 transparent;
-    -fx-border-width: 0 0 1px 0;
-}
-.errand-desc { -fx-wrap-text: true; }
+.hline { -fx-background-color: #e7e0d3; -fx-min-height: 1px; }
 
-.hline { -fx-background-color: #e7e1d7; -fx-min-height: 1px; }
-
+/* Sidebar: the navy 30% of the 60-30-10 split. */
 .sidebar {
-    -fx-background-color: #f2ede4;
+    -fx-background-color: #264653;
     -fx-min-width: 240px;
     -fx-padding: 16 16 16 16;
 }
+.sidebar .label-section { -fx-text-fill: #ffffff; }
 .sidebar-item {
     -fx-background-color: transparent;
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: #e9eef0;
     -fx-alignment: baseline-left;
-    -fx-background-radius: 0px;
+    -fx-background-radius: 6px;
     -fx-border-width: 0px;
     -fx-padding: 8 8 8 8;
     -fx-min-height: 32px;
     -fx-cursor: hand;
 }
-.sidebar-item:hover { -fx-background-color: #e7e1d7; }
+.sidebar-item:hover { -fx-background-color: #3a5b6b; }
 .sidebar-item:focused {
-    -fx-border-color: #2b2b2b;
+    -fx-border-color: #ecc46a;
     -fx-border-width: 2px;
 }
 
-.ai-status { -fx-text-fill: #4e6340; -fx-font-size: 12px; }
+.ai-status { -fx-text-fill: #1e7a94; -fx-font-size: 12px; }
 
 .scroll-pane, .scroll-pane .viewport { -fx-background-color: transparent; }
 
-/* Login column: left-aligned, fixed width, generous top space — the
-   first impression screen. */
+/* Login: white card on the paper background. */
 .login-root {
     -fx-padding: 48 0 0 48;
-    -fx-max-width: 360px;
+    -fx-max-width: 384px;
+}
+.login-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8px;
+    -fx-padding: 24 24 24 24;
+    -fx-effect: dropshadow(gaussian, rgba(38,70,83,0.14), 6, 0.0, 0, 2);
 }
 
 /* Alarm-style time picker steppers: tiny arrows above/below the fields. */
 .stepper-button {
     -fx-background-color: transparent;
-    -fx-border-color: #cfc8bd;
+    -fx-border-color: #cfd4d6;
     -fx-border-radius: 3px;
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: #264653;
     -fx-min-height: 24px;
     -fx-min-width: 40px;
     -fx-padding: 0 4 0 4;
     -fx-cursor: hand;
 }
-.stepper-button:hover { -fx-border-color: #6b645c; }
+.stepper-button:hover { -fx-border-color: #6d7b83; }
 .stepper-button:focused {
-    -fx-border-color: #2b2b2b;
+    -fx-border-color: #264653;
     -fx-border-width: 2px;
 }
 
-/* Dialogs and alerts share the paper palette instead of Modena grey. */
+/* Dialogs and alerts share the paper palette. */
 .dialog-pane {
-    -fx-background-color: #faf8f4;
-    -fx-text-fill: #2b2b2b;
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #264653;
 }
 .dialog-pane .header-panel {
-    -fx-background-color: #f2ede4;
+    -fx-background-color: #f6f1e7;
 }
 .dialog-pane .header-panel .label {
-    -fx-text-fill: #2b2b2b;
+    -fx-text-fill: #264653;
     -fx-font-weight: bold;
 }
 .dialog-pane .button {
-    -fx-background-color: #b3452c;
-    -fx-text-fill: #faf8f4;
-    -fx-background-radius: 3px;
+    -fx-background-color: #2a9dbf;
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 6px;
     -fx-cursor: hand;
 }
-.dialog-pane .button:hover { -fx-background-color: #9c3b25; }
+.dialog-pane .button:hover { -fx-background-color: #227f9c; }

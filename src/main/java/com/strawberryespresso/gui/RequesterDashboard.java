@@ -13,6 +13,7 @@ import com.strawberryespresso.model.User;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -355,33 +356,31 @@ public class RequesterDashboard {
     // --- shared row rendering -------------------------------------------------
 
     /**
-     * One errand as a row: id, status as quiet text, description, route,
-     * deadline, payment. Buttons appear only for the actions the current
-     * status allows - nothing dead, nothing premature.
+     * One errand as a card: id + status badge + price at the top, the
+     * description as the card's title, route/deadline/runner as meta dots,
+     * and the one action the current status allows. Nothing dead, nothing
+     * premature.
      */
     private VBox errandRow(Errand e, boolean requesterActions) {
-        VBox row = new VBox(4);
-        row.getStyleClass().add("errand-row");
+        VBox row = new VBox(8);
+        row.getStyleClass().add("card");
 
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
-        Label status = new Label(e.getStatus());
-        status.getStyleClass().add("label-status");
+        Label badge = statusBadge(e.getStatus());
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
-        pay.getStyleClass().add("label-muted");
-        head.getChildren().addAll(id, status, pay);
+        pay.getStyleClass().add("label-price");
+        head.getChildren().addAll(id, badge, spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
         desc.setMaxWidth(512);
-        Label route = new Label(e.getPickupLocation() + " > " + e.getDropoffLocation()
-                + "  by " + e.getDeadline()
-                + (e.getRunnerId() == null || e.getRunnerId().isEmpty() ? "" : "  runner: " + e.getRunnerId()));
-        route.getStyleClass().add("label-muted");
 
-        row.getChildren().addAll(head, desc, route);
+        row.getChildren().addAll(head, desc, metaRow(e));
 
         if (requesterActions) {
             HBox actions = new HBox(8);
@@ -428,6 +427,41 @@ public class RequesterDashboard {
             }
         }
         return row;
+    }
+
+    /** Worded status badge; the colour always comes with the word. */
+    private Label statusBadge(String status) {
+        Label badge = new Label(status);
+        badge.getStyleClass().addAll("badge",
+                Errand.STATUS_PENDING.equals(status) ? "badge-pending"
+                : Errand.STATUS_ACCEPTED.equals(status) ? "badge-accepted"
+                : "badge-completed");
+        return badge;
+    }
+
+    /** Route / deadline / runner as dot + text meta items in one row. */
+    private HBox metaRow(Errand e) {
+        HBox meta = new HBox(16);
+        meta.getChildren().add(metaItem(e.getPickupLocation() + " > " + e.getDropoffLocation(), ""));
+        meta.getChildren().add(metaItem(e.getDeadline(), "meta-dot-peach"));
+        if (e.getRunnerId() != null && !e.getRunnerId().isEmpty()) {
+            meta.getChildren().add(metaItem(e.getRunnerId(), "meta-dot-saffron"));
+        }
+        return meta;
+    }
+
+    private HBox metaItem(String text, String dotStyle) {
+        HBox item = new HBox(6);
+        Region dot = new Region();
+        dot.getStyleClass().add("meta-dot");
+        if (!dotStyle.isEmpty()) {
+            dot.getStyleClass().add(dotStyle);
+        }
+        Label label = new Label(text);
+        label.getStyleClass().add("meta-text");
+        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        item.getChildren().addAll(dot, label);
+        return item;
     }
 
     /** Small rating pop-up: stars 1-5 plus a comment, Submit and Cancel side by side. */
