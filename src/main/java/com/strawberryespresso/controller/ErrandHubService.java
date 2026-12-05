@@ -433,12 +433,12 @@ public class ErrandHubService {
 
     // ---- in-app chat (requester + assigned runner, from acceptance onward) ----
 
-    /** True when a runner is assigned and the errand is Accepted or Completed. */
+    /** True when a runner is assigned and the errand is Accepted (chat is
+     *  live during the job; once Completed the conversation is closed). */
     public boolean isChatOpen(Errand e) {
         return e != null
                 && e.getRunnerId() != null && !e.getRunnerId().isEmpty()
-                && (Errand.STATUS_ACCEPTED.equals(e.getStatus())
-                    || Errand.STATUS_COMPLETED.equals(e.getStatus()));
+                && Errand.STATUS_ACCEPTED.equals(e.getStatus());
     }
 
     /** Sends a message in the errand's thread; sender must be a chat participant. */
@@ -454,7 +454,7 @@ public class ErrandHubService {
         }
         if (!isChatOpen(e)) {
             throw new BusinessRuleException(
-                    "Chat opens once a runner has accepted the errand (status: " + e.getStatus() + ").");
+                    "Chat is open while the errand is Accepted (status: " + e.getStatus() + ").");
         }
         messages.add(errandId, senderId, text);
     }

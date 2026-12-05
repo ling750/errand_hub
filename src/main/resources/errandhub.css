@@ -104,48 +104,47 @@
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
     -fx-border-color: #cfd4d6;
-    -fx-border-width: 1px;
+    -fx-border-width: 2px;
     -fx-background-color: #ffffff;
     -fx-min-height: 30px;
 }
-.field:focused {
-    -fx-border-color: #2a9dbf;
-    -fx-border-width: 2px;
-}
+/* keep the rest border the same soft grey: the 2px space is already
+   reserved, so focusing only recolors it */
+.field:focused { -fx-border-color: #2a9dbf; }
 
 /* Chooser fields stay narrow instead of stretching full width. */
 .field-picker { -fx-max-width: 320px; }
 
-/* Primary action color is TEAL — buttons only, nothing decorative. */
+/* Focus rings are COLOR-ONLY changes: the 2px border space is always
+   reserved (transparent at rest) so focusing never resizes the control
+   or shifts its neighbours in the layout. */
 .button {
     -fx-background-color: #2a9dbf;
     -fx-text-fill: #ffffff;
     -fx-background-radius: 6px;
+    -fx-border-width: 2px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 6px;
     -fx-padding: 6 16 6 16;
     -fx-min-height: 30px;
     -fx-cursor: hand;
 }
 .button:hover { -fx-background-color: #227f9c; }
-.button:focused {
-    -fx-border-color: #264653;
-    -fx-border-width: 2px;
-}
+.button:focused { -fx-border-color: #264653; }
 .button:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
 .button-quiet {
     -fx-background-color: transparent;
     -fx-border-color: #cfd4d6;
     -fx-border-radius: 6px;
+    -fx-border-width: 2px;
     -fx-text-fill: #264653;
     -fx-min-height: 30px;
     -fx-padding: 6 16 6 16;
     -fx-cursor: hand;
 }
 .button-quiet:hover { -fx-border-color: #6d7b83; }
-.button-quiet:focused {
-    -fx-border-color: #264653;
-    -fx-border-width: 2px;
-}
+.button-quiet:focused { -fx-border-color: #264653; }
 
 .hline { -fx-background-color: #e7e0d3; -fx-min-height: 1px; }
 
@@ -161,16 +160,15 @@
     -fx-text-fill: #e9eef0;
     -fx-alignment: baseline-left;
     -fx-background-radius: 6px;
-    -fx-border-width: 0px;
+    -fx-border-width: 2px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 6px;
     -fx-padding: 8 8 8 8;
     -fx-min-height: 32px;
     -fx-cursor: hand;
 }
 .sidebar-item:hover { -fx-background-color: #3a5b6b; }
-.sidebar-item:focused {
-    -fx-border-color: #ecc46a;
-    -fx-border-width: 2px;
-}
+.sidebar-item:focused { -fx-border-color: #ecc46a; }
 
 .ai-status { -fx-text-fill: #1e7a94; -fx-font-size: 12px; }
 
@@ -200,10 +198,7 @@
     -fx-cursor: hand;
 }
 .stepper-button:hover { -fx-border-color: #6d7b83; }
-.stepper-button:focused {
-    -fx-border-color: #264653;
-    -fx-border-width: 2px;
-}
+.stepper-button:focused { -fx-border-color: #264653; }
 
 /* Dialogs and alerts share the paper palette. */
 .dialog-pane {

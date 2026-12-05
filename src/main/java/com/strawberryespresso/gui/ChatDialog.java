@@ -9,6 +9,7 @@ import com.strawberryespresso.model.Message;
 import com.strawberryespresso.model.User;
 
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -59,20 +60,10 @@ public class ChatDialog {
         error.setAccessibleText("Chat error");
 
         Button send = new Button("Send");
-        Button cancel = new Button("Cancel");
-        cancel.getStyleClass().add("button-quiet");
-        send.setOnAction(ev -> {
-            try {
-                hub.sendMessage(user.getUserId(), errand.getErrandId(), input.getText().trim());
-                input.clear();
-                reloadThread();
-            } catch (InvalidInputException | ErrandNotFoundException | BusinessRuleException ex) {
-                error.setText(ex.getMessage());
-                error.setManaged(true);
-            }
-        });
+        Button close = new Button("Close");
+        close.getStyleClass().add("button-quiet");
         HBox buttons = new HBox(8);
-        buttons.getChildren().addAll(send, cancel);
+        buttons.getChildren().addAll(send, close);
 
         box.getChildren().addAll(heading, scroll, input, error, buttons);
 
@@ -81,21 +72,42 @@ public class ChatDialog {
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
-        // Esc must set a result, otherwise showAndWait blocks forever
-        box.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, key -> {
-            if (key.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
-                key.consume();
-                dialog.setResult(null);
-                dialog.close();
+        // a hidden cancel button type drives closing (and Esc): firing it
+        // is the reliable path - setResult(null)+close() alone leaves the
+        // dialog showing
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+        dialog.setResult(null);
+        Button hidden = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        hidden.setVisible(false);
+        close.setOnAction(ev -> hidden.fire());
+        send.setOnAction(ev -> {
+            try {
+                hub.sendMessage(user.getUserId(), errand.getErrandId(), input.getText().trim());
+                input.clear();
+                reloadThread();
+            } catch (InvalidInputException | ErrandNotFoundException | BusinessRuleException ex) {
+                error.setText(ex.getMessage());
+                error.setManaged(true);
+                sizeDialogToContent(dialog);
             }
-        });
-        cancel.setOnAction(ev -> {
-            dialog.setResult(null);
-            dialog.close();
         });
 
         reloadThread();
         dialog.showAndWait();
+    }
+
+    /**
+     * A shown dialog keeps its initial window size, so content that grows
+     * (an error label becoming managed) would squeeze the button row to
+     * its minimum height. Resizing the window to the content prevents
+     * that shrink.
+     */
+    private void sizeDialogToContent(Dialog<Void> dialog) {
+        javafx.stage.Window window = dialog.getDialogPane().getScene() == null
+                ? null : dialog.getDialogPane().getScene().getWindow();
+        if (window != null) {
+            window.sizeToScene();
+        }
     }
 
     /** Loads the thread from the facade and renders the message rows. */

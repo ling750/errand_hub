@@ -187,7 +187,7 @@ public class RunnerDashboard {
         }
 
         final String[] pickupValue = {null};
-        javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Any pickup location",
+        javafx.scene.control.MenuButton pickup = Picker.landmarkPickerWithClear("Any location",
                 value -> pickupValue[0] = value);
         pickup.getStyleClass().add("field");
         pickup.setMaxWidth(200);
@@ -455,13 +455,18 @@ public class RunnerDashboard {
         HBox buttons = new HBox(8);
         Button unsave = new Button("Unsave");
         unsave.getStyleClass().add("button-quiet");
-        unsave.setOnAction(ev -> showSaved());
+        unsave.setOnAction(ev -> {
+            hub.unsaveErrand(user.getUserId(), e.getErrandId());
+            showSaved();
+        });
         buttons.getChildren().add(unsave);
         if (Errand.STATUS_PENDING.equals(e.getStatus())) {
             Button accept = new Button("Accept");
             accept.setOnAction(ev -> {
                 try {
                     hub.acceptErrand(user.getUserId(), e.getErrandId());
+                    // accepted errands move to the runner's jobs; drop the save
+                    hub.unsaveErrand(user.getUserId(), e.getErrandId());
                     showAssigned();
                 } catch (ErrandNotFoundException | BusinessRuleException ex) {
                     if (ex instanceof ErrandNotFoundException enfe) {
@@ -477,10 +482,13 @@ public class RunnerDashboard {
         return row;
     }
 
-    /** "URGENT" badge for requester-flagged errands (worded, never colour alone). */
+    /** "URGENT" badge for requester-flagged errands (worded, never colour alone).
+     *  Non-urgent and Completed errands get an empty label, never null:
+     *  JavaFX refuses null children and would crash the whole dashboard
+     *  build. Completed errands no longer need the urgency flag on screen. */
     private Label urgentBadge(Errand e) {
-        if (!e.isUrgent()) {
-            return null;
+        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())) {
+            return new Label();
         }
         Label badge = new Label("URGENT");
         badge.getStyleClass().addAll("badge", "badge-urgent");

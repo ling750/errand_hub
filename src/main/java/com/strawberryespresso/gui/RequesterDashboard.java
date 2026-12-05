@@ -440,10 +440,14 @@ public class RequesterDashboard {
         return row;
     }
 
-    /** "URGENT" badge for flagged errands (worded, never colour alone). */
+    /** "URGENT" badge for flagged errands (worded, never colour alone).
+     *  Non-urgent and Completed errands get an empty label, never null:
+     *  JavaFX refuses null children and would crash the whole dashboard
+     *  build. Completed errands keep the urgency info in the history log
+     *  only. */
     private Label urgentBadge(Errand e) {
-        if (!e.isUrgent()) {
-            return null;
+        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())) {
+            return new Label();
         }
         Label badge = new Label("URGENT");
         badge.getStyleClass().addAll("badge", "badge-urgent");
@@ -513,37 +517,46 @@ public class RequesterDashboard {
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
-        // with no button types set, Esc would close the pane without a
-        // result and showAndWait() would block forever - so Esc goes
-        // through the same result-setting path as Cancel
-        box.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, key -> {
-            if (key.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
-                key.consume();
-                dialog.setResult(null);
-                dialog.close();
-            }
-        });
-        cancel.setOnAction(ev -> {
-            dialog.setResult(null);
-            dialog.close();
-        });
+        // a hidden cancel button type drives closing (and Esc): firing it
+        // is the reliable path - setResult(null)+close() alone leaves the
+        // dialog showing
+        dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CANCEL);
+        dialog.setResult(null);
+        Button hidden = (Button) dialog.getDialogPane().lookupButton(javafx.scene.control.ButtonType.CANCEL);
+        hidden.setVisible(false);
+        cancel.setOnAction(ev -> hidden.fire());
         submit.setOnAction(ev -> {
             if (picked[0] == null) {
                 error.setText("Pick a star rating first.");
                 error.setManaged(true);
+                sizeDialogToContent(dialog);
                 return;
             }
             try {
                 Rating r = hub.rateRunner(user.getUserId(), e.getErrandId(), picked[0], comment.getText().trim());
-                dialog.setResult(null);
-                dialog.close();
+                hidden.fire();
                 showMyErrands();
             } catch (InvalidInputException | ErrandNotFoundException | BusinessRuleException ex) {
                 error.setText(ex.getMessage());
                 error.setManaged(true);
+                sizeDialogToContent(dialog);
             }
         });
         dialog.showAndWait();
+    }
+
+    /**
+     * A shown dialog keeps its initial window size, so content that grows
+     * (an error label becoming managed) would squeeze the button row to
+     * its minimum height. Resizing the window to the content prevents
+     * that shrink.
+     */
+    private void sizeDialogToContent(javafx.scene.control.Dialog<?> dialog) {
+        javafx.stage.Window window = dialog.getDialogPane().getScene() == null
+                ? null : dialog.getDialogPane().getScene().getWindow();
+        if (window != null) {
+            window.sizeToScene();
+        }
     }
 
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
