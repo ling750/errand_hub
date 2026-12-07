@@ -51,13 +51,13 @@ public class Main {
             hub.register("huiling", "Yeoh Hui Ling", "pass123", false, "KTDI");
             hub.register("yihan", "Leow Yi Han", "pass123", false, "DTC");
             hub.register("elin", "Elin Lim", "pass123", true, "UM Post Office");
-            hub.register("xinjun", "Cheng Xin Jun", "pass123", true, "Perdanaasiswa");
+            hub.register("xinjun", "Cheng Xin Jun", "pass123", true, "Perdanasiswa");
             // huiling's errands: the planner/matching demo material
             hub.createErrand("huiling", "Parcel pickup",
                     "Collect parcel from UM post office", "UM Post Office", "KTDI",
                     "2026-12-20 17:00", 5.00);
             hub.createErrand("huiling", "Food pickup",
-                    "Lunch box from Perdanaasiswa cafeteria", "Perdanaasiswa", "KTDI",
+                    "Lunch box from Perdanasiswa cafeteria", "Perdanasiswa", "KTDI",
                     "2026-12-20 13:00", 4.00);
             // another user's errands: so the runner browse/accept flow has content
             hub.createErrand("yihan", "Printing",

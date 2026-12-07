@@ -2,6 +2,7 @@ package com.strawberryespresso.gui;
 
 import java.util.function.Consumer;
 
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 
@@ -16,8 +17,28 @@ public final class Picker {
 
     /** Menu of the 10 campus landmarks; the chosen value goes to onPick. */
     public static MenuButton landmarkPicker(String prompt, Consumer<String> onPick) {
-        String[] landmarks = com.strawberryespresso.controller.CampusMap.getLandmarks();
-        return stringPicker(prompt, landmarks, onPick);
+        MenuButton button = new MenuButton(prompt);
+        button.getStyleClass().add("field");
+        addCategoryMenus(button, onPick);
+        return button;
+    }
+
+    private static void addCategoryMenus(MenuButton button, Consumer<String> onPick) {
+        String[] categories = com.strawberryespresso.controller.CampusMap.getCategories();
+        for (int i = 0; i < categories.length; i++) {
+            Menu categoryMenu = new Menu(categories[i]);
+            String[] items = com.strawberryespresso.controller.CampusMap.getLandmarksByCategory(categories[i]);
+            for (int j = 0; j < items.length; j++) {
+                final String choice = items[j];
+                MenuItem item = new MenuItem(choice);
+                item.setOnAction(e -> {
+                    button.setText(choice);
+                    if (onPick != null) onPick.accept(choice);
+                });
+                categoryMenu.getItems().add(item);
+            }
+            button.getItems().add(categoryMenu);
+        }
     }
 
     /**
@@ -25,24 +46,15 @@ public final class Picker {
      * resets the button text to the prompt and reports null (no filter).
      */
     public static MenuButton landmarkPickerWithClear(String prompt, Consumer<String> onPick) {
-        String[] landmarks = com.strawberryespresso.controller.CampusMap.getLandmarks();
         MenuButton button = new MenuButton(prompt);
         button.getStyleClass().add("field");
         MenuItem clear = new MenuItem(prompt);
         clear.setOnAction(e -> {
             button.setText(prompt);
-            onPick.accept(null);
+            if (onPick != null) onPick.accept(null);
         });
         button.getItems().add(clear);
-        for (int i = 0; i < landmarks.length; i++) {
-            final String option = landmarks[i];
-            MenuItem item = new MenuItem(option);
-            item.setOnAction(e -> {
-                button.setText(option);
-                onPick.accept(option);
-            });
-            button.getItems().add(item);
-        }
+        addCategoryMenus(button, onPick);
         return button;
     }
 
