@@ -34,6 +34,7 @@ public class RunnerDashboard {
     private final BorderPane root = new BorderPane();
     private final VBox content = new VBox(12);
     private Task<Void> runningTask; // only one AI call at a time
+    private Button activeItem; // sidebar item of the current screen
 
     public RunnerDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
         this.app = app;
@@ -52,41 +53,144 @@ public class RunnerDashboard {
     private void buildSidebar() {
         VBox sidebar = new VBox(8);
         sidebar.getStyleClass().add("sidebar");
-        Label who = new Label(user.getName() + "\nRunner");
-        who.getStyleClass().add("label-section");
-        sidebar.getChildren().add(who);
 
-        addItem(sidebar, "My jobs", this::showAssigned);
+        Label brand = new Label("Errand Hub");
+        brand.getStyleClass().add("sidebar-brand");
+        Label role = new Label(user.getName() + " - Runner");
+        role.getStyleClass().add("sidebar-role");
+        sidebar.getChildren().addAll(brand, role);
+        addSidebarHeading(sidebar, "FIND WORK");
+        activeItem = addItem(sidebar, "My jobs", this::showAssigned);
         addItem(sidebar, "Plan my day", this::runPlanner);
         addItem(sidebar, "Recommended errands", this::runRecommendations);
         addItem(sidebar, "Browse open errands", this::showBrowse);
         addItem(sidebar, "Saved errands", this::showSaved);
+        addSidebarHeading(sidebar, "ACCOUNT");
         addItem(sidebar, "Availability", this::showAvailability);
         addItem(sidebar, "Earnings", this::showEarnings);
         addItem(sidebar, "Switch to Requester", () -> switchRole());
+        sidebar.getChildren().add(new Region());
+        VBox.setVgrow(sidebar.getChildren().get(sidebar.getChildren().size() - 1),
+                javafx.scene.layout.Priority.ALWAYS);
         addItem(sidebar, "Log out", () -> app.showLogin());
 
         root.setLeft(sidebar);
     }
 
-    private void addItem(VBox sidebar, String text, Runnable action) {
-        Button item = new Button(text);
-        item.getStyleClass().add("sidebar-item");
-        item.setOnAction(e -> action.run());
-        sidebar.getChildren().add(item);
+    /** Small caps group label in the sidebar. */
+    private void addSidebarHeading(VBox sidebar, String text) {
+        Label heading = new Label(text);
+        heading.getStyleClass().add("sidebar-group");
+        VBox.setMargin(heading, new Insets(12, 0, 0, 0));
+        sidebar.getChildren().add(heading);
     }
 
-    /** Assigned errands with the action the current status permits. */
+    /** One nav item; remembers it so the active screen can be highlighted. */
+    private Button addItem(VBox sidebar, String text, Runnable action) {
+        Button item = new Button(text);
+        item.getStyleClass().add("sidebar-item");
+        item.setOnAction(e -> {
+            setActiveSidebarItem(item);
+            action.run();
+        });
+        sidebar.getChildren().add(item);
+        return item;
+    }
+
+    /** Colour-only highlight of the current screen (no size change). */
+    private void setActiveSidebarItem(Button item) {
+        if (activeItem != null) {
+            activeItem.getStyleClass().remove("sidebar-item-active");
+        }
+        if (item != null && !item.getStyleClass().contains("sidebar-item-active")) {
+            item.getStyleClass().add("sidebar-item-active");
+        }
+        activeItem = item;
+    }
+
+    /** My jobs as one page per stage: chip tabs under the header pick
+     *  the stage (accepted work, awaiting payment, paid, rated), and
+     *  the page lists only that stage's jobs. The default tab is the
+     *  first stage that has jobs. Cancelled errands never appear - the
+     *  backend clears the runner when an errand is cancelled. */
     private void showAssigned() {
-        content.getChildren().clear();
-        content.getChildren().add(title("My jobs"));
         Errand[] jobs = hub.myAssignedErrands(user.getUserId());
+
+        // plain-array buckets by lifecycle stage (course rule: no Collections)
+        Errand[] accepted = new Errand[jobs.length];
+        Errand[] awaitingPay = new Errand[jobs.length];
+        Errand[] paid = new Errand[jobs.length];
+        Errand[] rated = new Errand[jobs.length];
+        int nAccepted = 0, nAwaiting = 0, nPaid = 0, nRated = 0;
+        for (Errand e : jobs) {
+            if (Errand.STATUS_ACCEPTED.equals(e.getStatus())) {
+                accepted[nAccepted++] = e;
+            } else if (hub.isRated(e.getErrandId())) {
+                rated[nRated++] = e;
+            } else if (hub.isPaymentMarkedPaid(e.getErrandId())) {
+                paid[nPaid++] = e;
+            } else {
+                awaitingPay[nAwaiting++] = e;
+            }
+        }
+
+        content.getChildren().clear();
+        content.getChildren().add(screenHeader("My jobs", jobs.length + " jobs"));
         if (jobs.length == 0) {
-            content.getChildren().add(muted("No assigned errands. Browse open errands to pick one up."));
+            content.getChildren().add(emptyState("No jobs yet",
+                    "Browse open errands to pick one up, or check the AI recommendations."));
             return;
         }
-        for (Errand e : jobs) {
-            content.getChildren().add(jobRow(e));
+
+        // tab bar: one page per stage; the first non-empty stage opens
+        HBox tabs = new HBox(8);
+        tabs.getStyleClass().add("status-tabs");
+        final String[] stages = {"Accepted", "Awaiting payment", "Paid", "Rated"};
+        final int[] counts = {nAccepted, nAwaiting, nPaid, nRated};
+        final Errand[][] buckets = {accepted, awaitingPay, paid, rated};
+        final String[] hints = {
+                "Work you have accepted and can mark completed.",
+                "Completed - waiting for the requester to pay.",
+                "Payment received - earnings updated.",
+                "The requester left you a review."};
+        int first = 0;
+        while (first < stages.length && counts[first] == 0) {
+            first++;
+        }
+        for (int i = 0; i < stages.length; i++) {
+            final int index = i;
+            Button tab = new Button(stages[i] + " (" + counts[i] + ")");
+            tab.getStyleClass().add("status-tab");
+            if (i == first) {
+                tab.getStyleClass().add("status-tab-active");
+            }
+            tab.setOnAction(ev -> {
+                for (javafx.scene.Node sibling : tabs.getChildren()) {
+                    sibling.getStyleClass().remove("status-tab-active");
+                }
+                tab.getStyleClass().add("status-tab-active");
+                renderStatusPage(buckets[index], counts[index], hints[index]);
+            });
+            tabs.getChildren().add(tab);
+        }
+        content.getChildren().add(tabs);
+
+        renderStatusPage(buckets[first], counts[first], hints[first]);
+    }
+
+    /** Renders one status page below the tab bar. */
+    private void renderStatusPage(Errand[] page, int count, String hint) {
+        // drop previous page cards, keep header + tab bar
+        content.getChildren().removeIf(
+                node -> node.getStyleClass().contains("card")
+                        || node.getStyleClass().contains("empty-state"));
+        if (count == 0) {
+            content.getChildren().add(emptyState("Nothing here",
+                    hint + " Check the other status tabs."));
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            content.getChildren().add(jobRow(page[i]));
         }
     }
 
@@ -101,7 +205,7 @@ public class RunnerDashboard {
             return;
         }
         content.getChildren().clear();
-        content.getChildren().add(title("Plan my day"));
+        content.getChildren().add(screenHeader("Plan my day", "AI route order"));
         Label working = new Label("Planning your route...");
         working.getStyleClass().add("label-muted");
         content.getChildren().add(working);
@@ -121,10 +225,10 @@ public class RunnerDashboard {
     /** Renders the cross-checked route on the UI thread. */
     private void renderPlan(PlannerSchedule plan) {
         content.getChildren().clear();
-        content.getChildren().add(title("Plan my day"));
+        content.getChildren().add(screenHeader("Plan my day", plan.getErrandCount() + " jobs"));
         if (plan.getErrandCount() == 0) {
-            content.getChildren().add(muted("No active jobs to plan. Accept an errand first - "
-                    + " browse open errands to pick one up."));
+            content.getChildren().add(emptyState("No active jobs to plan",
+                    "Accept an errand first - browse open errands to pick one up."));
             return;
         }
         if (plan.getAiSummary() == null) {
@@ -171,7 +275,7 @@ public class RunnerDashboard {
             return;
         }
         content.getChildren().clear();
-        content.getChildren().add(title("Recommended errands"));
+        content.getChildren().add(screenHeader("Recommended errands", "AI smart matching"));
         Label working = new Label("Ranking errands for you...");
         working.getStyleClass().add("label-muted");
         content.getChildren().add(working);
@@ -197,9 +301,11 @@ public class RunnerDashboard {
     /** Renders the ranked errand cards on the UI thread. */
     private void renderRecommendations(MatchResult[] ranked) {
         content.getChildren().clear();
-        content.getChildren().add(title("Recommended errands"));
+        content.getChildren().add(screenHeader("Recommended errands",
+                ranked.length + " matched for you"));
         if (ranked.length == 0) {
-            content.getChildren().add(muted("No open errands match right now. "
+            content.getChildren().add(emptyState("No recommendations right now",
+                    "No open errands match at the moment. "
                     + "Browse open errands to see everything."));
             return;
         }
@@ -217,13 +323,15 @@ public class RunnerDashboard {
         HBox head = new HBox(8);
         Label rankLabel = new Label("#" + rank + " " + e.getErrandId());
         rankLabel.getStyleClass().add("label-rowhead");
+        Label chip = new Label(e.getCategory());
+        chip.getStyleClass().add("chip-category");
         Label score = new Label("match " + String.format("%.0f/100", m.getScore()));
         score.getStyleClass().add("label-muted");
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(rankLabel, score, urgentBadge(e), spacer, pay);
+        head.getChildren().addAll(rankLabel, chip, score, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -260,7 +368,8 @@ public class RunnerDashboard {
     /** Browse with smart search: keyword, price range, pickup, urgent-only filters. */
     private void showBrowse() {
         content.getChildren().clear();
-        content.getChildren().add(title("Browse open errands"));
+        Errand[] all = searchErrands("", "", "", null, false);
+        content.getChildren().add(screenHeader("Browse open errands", all.length + " open"));
 
         TextField keyword = new TextField();
         keyword.setPromptText("e.g. parcel, lunch");
@@ -300,7 +409,7 @@ public class RunnerDashboard {
         content.getChildren().add(filters);
 
         // unfiltered initial view (own errands excluded)
-        renderBrowseResults(searchErrands("", "", "", null, false));
+        renderBrowseResults(all);
     }
 
     /** Runs the facade search with the typed filters (blank = no filter). */
@@ -336,11 +445,11 @@ public class RunnerDashboard {
     /** The runner's saved errands, with Unsave and Accept where still Pending. */
     private void showSaved() {
         content.getChildren().clear();
-        content.getChildren().add(title("Saved errands"));
         Errand[] savedErrands = hub.savedErrandsFor(user.getUserId());
+        content.getChildren().add(screenHeader("Saved errands", savedErrands.length + " saved"));
         if (savedErrands.length == 0) {
-            content.getChildren().add(muted("Nothing saved yet. Browse open errands and "
-                    + "save the interesting ones."));
+            content.getChildren().add(emptyState("Nothing saved yet",
+                    "Browse open errands and save the interesting ones to find them later."));
             return;
         }
         for (Errand e : savedErrands) {
@@ -350,7 +459,7 @@ public class RunnerDashboard {
 
     private void showAvailability() {
         content.getChildren().clear();
-        content.getChildren().add(title("Availability"));
+        content.getChildren().add(screenHeader("Availability", "runner status"));
         boolean available = ((com.strawberryespresso.model.Runner) user).isAvailable();
         Label state = new Label(available
                 ? "You are AVAILABLE - requesters can match you."
@@ -366,10 +475,11 @@ public class RunnerDashboard {
 
     private void showEarnings() {
         content.getChildren().clear();
-        content.getChildren().add(title("Earnings"));
         double earnings = hub.myEarnings(user.getUserId());
+        content.getChildren().add(screenHeader("Earnings",
+                "RM " + String.format("%.2f", earnings) + " total"));
         Label amount = new Label("Total earned: RM " + String.format("%.2f", earnings));
-        amount.getStyleClass().add("label-section");
+        amount.getStyleClass().add("label-rowhead");
         Label note = new Label("From completed and paid errands. A detailed report can be generated from the console menu (Runner > earnings report).");
         note.getStyleClass().add("label-muted");
         note.setWrapText(true);
@@ -396,12 +506,14 @@ public class RunnerDashboard {
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
+        Label chip = new Label(e.getCategory());
+        chip.getStyleClass().add("chip-category");
         Label badge = statusBadge(e.getStatus());
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, badge, urgentBadge(e), spacer, pay);
+        head.getChildren().addAll(id, chip, badge, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -464,7 +576,7 @@ public class RunnerDashboard {
     /** Opens the errand chat with the requester. */
     private Button chatButton(Errand e) {
         Button chat = new Button("Chat");
-        chat.getStyleClass().add("button-quiet");
+        chat.getStyleClass().add("button-soft");
         chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
         return chat;
     }
@@ -494,11 +606,14 @@ public class RunnerDashboard {
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
+        Label chip = new Label(e.getCategory());
+        chip.getStyleClass().add("chip-category");
+        Label badge = statusBadge(e.getStatus());
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, urgentBadge(e), spacer, pay);
+        head.getChildren().addAll(id, chip, badge, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -524,7 +639,7 @@ public class RunnerDashboard {
         // toggle save state; the browse list itself keeps its filters
         final String[] savedState = {hub.isSavedBy(user.getUserId(), e.getErrandId()) ? "saved" : ""};
         Button saveToggle = new Button(savedState[0].isEmpty() ? "Save" : "Unsave");
-        saveToggle.getStyleClass().add("button-quiet");
+        saveToggle.getStyleClass().add("button-soft");
         saveToggle.setOnAction(ev -> {
             if (savedState[0].isEmpty()) {
                 hub.saveErrand(user.getUserId(), e.getErrandId());
@@ -552,12 +667,14 @@ public class RunnerDashboard {
         HBox head = new HBox(8);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
+        Label chip = new Label(e.getCategory());
+        chip.getStyleClass().add("chip-category");
         Label badge = statusBadge(e.getStatus());
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, badge, urgentBadge(e), spacer, pay);
+        head.getChildren().addAll(id, chip, badge, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
@@ -622,10 +739,11 @@ public class RunnerDashboard {
         return badge;
     }
 
-    /** Route / deadline / requester as dot + text meta items in one row. */
+    /** Route / deadline / requester meta items in one row; the route uses a
+     *  small teal arrow between pickup and drop-off. */
     private HBox metaRow(Errand e) {
         HBox meta = new HBox(16);
-        meta.getChildren().add(metaItem(e.getPickupLocation() + " > " + e.getDropoffLocation(), ""));
+        meta.getChildren().add(routeItem(e.getPickupLocation(), e.getDropoffLocation()));
         meta.getChildren().add(metaItem(e.getDeadline(), "meta-dot-peach"));
         meta.getChildren().add(metaItem(e.getRequesterId(), "meta-dot-saffron"));
         return meta;
@@ -645,16 +763,47 @@ public class RunnerDashboard {
         return item;
     }
 
+    /** Pickup -> drop-off with a small teal arrow between the two texts. */
+    private HBox routeItem(String pickup, String dropoff) {
+        HBox item = new HBox(6);
+        Label from = new Label(pickup);
+        from.getStyleClass().add("meta-text");
+        Region arrow = new Region();
+        arrow.getStyleClass().add("route-arrow");
+        Label to = new Label(dropoff);
+        to.getStyleClass().add("meta-text");
+        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        item.getChildren().addAll(from, arrow, to);
+        return item;
+    }
+
     private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
         Button b = new Button(text);
         b.setOnAction(handler);
         return b;
     }
 
-    private Label title(String text) {
-        Label l = new Label(text);
-        l.getStyleClass().add("label-section");
-        return l;
+    /** Screen title with a summary chip beside it (e.g. "3 open errands"). */
+    private HBox screenHeader(String text, String countText) {
+        HBox header = new HBox(8);
+        header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        Label titleLabel = new Label(text);
+        titleLabel.getStyleClass().add("label-section");
+        Label count = new Label(countText);
+        count.getStyleClass().add("label-count");
+        header.getChildren().addAll(titleLabel, count);
+        return header;
+    }
+
+    /** Worded empty state: hint card guiding to the next action. */
+    private VBox emptyState(String titleText, String hint) {
+        VBox box = new VBox(4);
+        box.getStyleClass().add("empty-state");
+        Label head = new Label(titleText);
+        head.getStyleClass().add("label-rowhead");
+        Label body = muted(hint);
+        box.getChildren().addAll(head, body);
+        return box;
     }
 
     private Label muted(String text) {

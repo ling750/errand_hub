@@ -1,46 +1,71 @@
-/* Campus Errand Hub — "earthy coastal harmony" design language (HL, 2026-12-04).
-   Palette: teal #2a9dbf (primary actions), saffron #ecc46a (pending), peach
-   #f4a261 (accepted), navy #264653 (ink text, sidebar, accents), paper
-   #f6f1e7 (background), white #ffffff (cards). Rules kept: 60-30-10 usage,
-   ONE primary action color (teal), every status worded (colour never alone),
-   text contrast >= 4.5:1 on its own background. Type hierarchy 26/18/16/13/12.
-   Spacing on the 8-point grid; fields 30px; sidebar 240px. */
+/* Campus Errand Hub - "warm marketplace" design language (HL, 2026-12-07).
+   Style: Soft UI Evolution - flat-modern surfaces, soft shadows, 10px radius.
+   Palette (looked-up tokens on .root): deep teal #0d9488 primary actions,
+   warm orange #ea580c accent (URGENT), cool off-white #f8fafc background,
+   white surfaces, teal-dark ink #134e4a, slate muted #64748b.
+   Rules kept from previous passes: 60-30-10 usage, ONE primary action
+   colour (teal), every status worded (colour never alone), text contrast
+   >= 4.5:1 on its own background, 2px border space always reserved so
+   :focused only recolours (never resizes), type scale 24/17/15/13/12,
+   fields 30px, sidebar 240px, cards fixed 544px, buttons bottom-right.
+   Display font: Plus Jakarta Sans (bundled, OFL) for titles/heads/prices;
+   body stays Segoe UI 13px for density. */
 
 .root {
+    -hub-primary: #0d9488;
+    -hub-primary-dark: #0f766e;
+    -hub-primary-tint: #ccfbf1;
+    -hub-primary-deep: #134e4a;
+    -hub-accent: #ea580c;
+    -hub-bg: #f8fafc;
+    -hub-surface: #ffffff;
+    -hub-ink: #134e4a;
+    -hub-muted: #64748b;
+    -hub-border: #e2e8f0;
+    -hub-hairline: #e2e8f0;
+    -hub-danger: #b91c1c;
+    -hub-shadow: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 8, 0.0, 0, 2);
+    -hub-shadow-lift: dropshadow(gaussian, rgba(15, 23, 42, 0.12), 12, 0.0, 0, 4);
+    -hub-font-display: "Plus Jakarta Sans", "Segoe UI";
+
     -fx-font-family: "Segoe UI";
     -fx-font-size: 13px;
-    -fx-background-color: #f6f1e7;
-    -fx-text-fill: #264653;
+    -fx-background-color: -hub-bg;
+    -fx-text-fill: -hub-ink;
 }
 
-.label { -fx-text-fill: #264653; }
+.label { -fx-text-fill: -hub-ink; }
 
-/* Screen title (login brand, top of a screen). */
+/* Screen title (login brand, top of a screen): display font. */
 .label-title {
-    -fx-font-size: 26px;
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 24px;
     -fx-font-weight: bold;
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
 }
 
 /* Section heading (screen name in the content area). */
 .label-section {
-    -fx-font-size: 18px;
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
 }
 
 /* Row heading (errand id + title inside a card). */
 .label-rowhead {
-    -fx-font-size: 16px;
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
 }
 
 /* Muted meta text inside cards (routes, deadlines). */
-.label-muted { -fx-text-fill: #6d7b83; }
-.label-danger { -fx-text-fill: #b3492e; }
+.label-muted { -fx-text-fill: -hub-muted; }
+.label-danger { -fx-text-fill: -hub-danger; }
 
-/* Worded status badges — colour pairs with the word, never stands alone. */
+/* Worded status badges - tinted backgrounds with dark worded text, so
+   every pair clears 4.5:1 and colour never stands alone. */
 .badge {
     -fx-background-radius: 12px;
     -fx-padding: 2 10 2 10;
@@ -48,194 +73,428 @@
     -fx-font-weight: bold;
 }
 .badge-pending {
-    -fx-background-color: #ecc46a;
-    -fx-text-fill: #264653;
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #92400e;
 }
 .badge-accepted {
-    -fx-background-color: #f4a261;
-    -fx-text-fill: #264653;
+    -fx-background-color: #ffedd5;
+    -fx-text-fill: #9a3412;
 }
 .badge-completed {
-    -fx-background-color: #2a9dbf;
-    -fx-text-fill: #ffffff;
+    -fx-background-color: #ccfbf1;
+    -fx-text-fill: #0f766e;
 }
 .badge-cancelled {
-    -fx-background-color: #e7e0d3;
-    -fx-text-fill: #264653;
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #334155;
 }
 .badge-urgent {
-    -fx-background-color: #e76f51;
+    -fx-background-color: #ea580c;
     -fx-text-fill: #ffffff;
 }
-.label-status { -fx-text-fill: #1e7a94; }
 
-/* Price emphasized at the card's top-right. */
+/* Status/AI text: primary-dark, 4.9:1 on white. */
+.label-status { -fx-text-fill: -hub-primary-dark; }
+
+/* Price emphasized at the card's top-right: display font. */
 .label-price {
-    -fx-font-size: 16px;
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
+}
+
+/* Screen-header summary chip (e.g. "3 open errands"). */
+.label-count {
+    -fx-background-color: #e7f6f3;
+    -fx-text-fill: -hub-primary-dark;
+    -fx-background-radius: 12px;
+    -fx-padding: 2 10 2 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Status pages: flat text tabs (reference style - plain words, the
+   active one coloured with an underline). Compound selectors (.button
+   + class) so these outrank the base .button rule wherever they sit in
+   the file. The 3px underline space is reserved on every tab at rest
+   so switching never shifts layout. */
+.button.status-tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-border-radius: 0;
+    -fx-text-fill: -hub-ink;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 2 3 2;
+    -fx-min-height: 24;
+    -fx-cursor: hand;
+}
+.button.status-tab:hover { -fx-text-fill: -hub-primary-dark; }
+.button.status-tab:focused { -fx-border-color: transparent transparent -hub-muted transparent; }
+.status-tab.status-tab-active {
+    -fx-text-fill: -hub-primary-dark;
+    -fx-border-color: transparent transparent -hub-primary transparent;
+}
+
+/* The tab row itself: sits between the screen header and the page. */
+.status-tabs {
+    -fx-spacing: 24;
+    -fx-padding: 4 0 8 0;
 }
 
 /* Small colored dot before meta text (route / deadline / runner). */
 .meta-dot {
     -fx-min-width: 6px;
-    -fx-min-height: 6px;
     -fx-max-width: 6px;
+    -fx-min-height: 6px;
     -fx-max-height: 6px;
     -fx-background-radius: 3px;
-    -fx-background-color: #2a9dbf;
+    -fx-background-color: -hub-primary;
 }
-.meta-dot-peach { -fx-background-color: #f4a261; }
-.meta-dot-saffron { -fx-background-color: #ecc46a; }
-.meta-text { -fx-text-fill: #6d7b83; }
+.meta-dot-peach { -fx-background-color: #fb923c; }
+.meta-dot-saffron { -fx-background-color: #eab308; }
+.meta-text { -fx-text-fill: -hub-muted; }
 
-/* Errand cards: white rounded panels on the paper background.
+/* Route arrow between pickup and drop-off meta texts. */
+.route-arrow {
+    -fx-min-width: 12px;
+    -fx-max-width: 12px;
+    -fx-min-height: 2px;
+    -fx-max-height: 2px;
+    -fx-background-color: -hub-primary;
+}
+
+/* Category chip in the card head row: neutral tinted pill. */
+.chip-category {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #334155;
+    -fx-background-radius: 12px;
+    -fx-padding: 1 10 1 10;
+    -fx-font-size: 12px;
+}
+
+/* Errand cards: white rounded panels on the off-white background.
    Fixed width so every card - long or short description - is the same
    size (512px content + 16px padding each side). */
 .card {
-    -fx-background-color: #ffffff;
-    -fx-background-radius: 8px;
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 10px;
     -fx-padding: 12 16 12 16;
     -fx-max-width: 544px;
     -fx-pref-width: 544px;
     -fx-min-width: 544px;
-    -fx-effect: dropshadow(gaussian, rgba(38,70,83,0.14), 6, 0.0, 0, 2);
+    -fx-effect: -hub-shadow;
 }
 
-.field-label { -fx-text-fill: #264653; }
+/* Empty state: a worded hint card guiding to the next action. */
+.empty-state {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 10px;
+    -fx-padding: 24 24 24 24;
+    -fx-max-width: 544px;
+    -fx-pref-width: 544px;
+    -fx-min-width: 544px;
+    -fx-effect: -hub-shadow;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 2px;
+    -fx-border-radius: 10px;
+}
+.empty-state .label-title {
+    -fx-font-size: 15px;
+}
+
+.field-label { -fx-text-fill: -hub-ink; }
 .label-error {
-    -fx-text-fill: #b3492e;
+    -fx-text-fill: -hub-danger;
     -fx-wrap-text: true;
     -fx-max-width: 512px;
 }
 
 .field {
-    -fx-background-radius: 6px;
-    -fx-border-radius: 6px;
-    -fx-border-color: #cfd4d6;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-border-color: #cbd5e1;
     -fx-border-width: 2px;
-    -fx-background-color: #ffffff;
+    -fx-background-color: -hub-surface;
     -fx-min-height: 30px;
 }
 /* keep the rest border the same soft grey: the 2px space is already
    reserved, so focusing only recolors it */
-.field:focused { -fx-border-color: #2a9dbf; }
+.field:focused { -fx-border-color: -hub-primary; }
 
 /* Chooser fields stay narrow instead of stretching full width. */
 .field-picker { -fx-max-width: 320px; }
+
+/* Multi-line description entry in the post-errand form: same look as
+   .field, compact 2-row box; the 2px border is reserved so focus only
+   recolors. Height is also pinned by setPrefRowCount(2) in Java. */
+.text-area {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 8px;
+    -fx-border-color: #cbd5e1;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-pref-width: 416px;
+    -fx-min-height: 56px;
+    -fx-pref-height: 56px;
+    -fx-max-height: 56px;
+}
+.text-area .content {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 6px;
+}
+.text-area:focused { -fx-border-color: -hub-primary; }
+
+/* Red character-cap indicator beside a form label (shown only at the
+   warn threshold, 20/25 or 250/300). */
+.label-counter-over {
+    -fx-font-size: 11px;
+    -fx-text-fill: -hub-danger;
+    -fx-font-weight: bold;
+}
 
 /* Focus rings are COLOR-ONLY changes: the 2px border space is always
    reserved (transparent at rest) so focusing never resizes the control
    or shifts its neighbours in the layout. */
 .button {
-    -fx-background-color: #2a9dbf;
+    -fx-background-color: -hub-primary;
     -fx-text-fill: #ffffff;
-    -fx-background-radius: 6px;
+    -fx-background-radius: 8px;
     -fx-border-width: 2px;
     -fx-border-color: transparent;
-    -fx-border-radius: 6px;
+    -fx-border-radius: 8px;
     -fx-padding: 6 16 6 16;
     -fx-min-height: 30px;
     -fx-cursor: hand;
 }
-.button:hover { -fx-background-color: #227f9c; }
-.button:focused { -fx-border-color: #264653; }
+.button:hover { -fx-background-color: -hub-primary-dark; }
+.button:focused { -fx-border-color: -hub-primary-deep; }
 .button:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
+/* Quiet: outline style for secondary actions. */
 .button-quiet {
     -fx-background-color: transparent;
-    -fx-border-color: #cfd4d6;
-    -fx-border-radius: 6px;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8px;
     -fx-border-width: 2px;
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
     -fx-min-height: 30px;
     -fx-padding: 6 16 6 16;
     -fx-cursor: hand;
 }
-.button-quiet:hover { -fx-border-color: #6d7b83; }
-.button-quiet:focused { -fx-border-color: #264653; }
+.button-quiet:hover { -fx-border-color: -hub-muted; }
+.button-quiet:focused { -fx-border-color: -hub-primary-deep; }
 
-.hline { -fx-background-color: #e7e0d3; -fx-min-height: 1px; }
+/* Soft: tinted background for tertiary card actions (Save / Unsave /
+   Chat) - a lower rung than the primary accent but more visible than
+   an outline. */
+.button-soft {
+    -fx-background-color: #e7f6f3;
+    -fx-text-fill: -hub-primary-dark;
+    -fx-background-radius: 8px;
+    -fx-border-width: 2px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8px;
+    -fx-padding: 6 16 6 16;
+    -fx-min-height: 30px;
+    -fx-cursor: hand;
+}
+.button-soft:hover { -fx-background-color: -hub-primary-tint; }
+.button-soft:focused { -fx-border-color: -hub-primary-deep; }
+.button-soft:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
-/* Sidebar: the navy 30% of the 60-30-10 split. */
+.hline { -fx-background-color: -hub-hairline; -fx-min-height: 1px; }
+
+/* Sidebar: deep teal, the 30% of the 60-30-10 split. */
 .sidebar {
-    -fx-background-color: #264653;
+    -fx-background-color: #0f3f3b;
     -fx-min-width: 240px;
     -fx-padding: 16 16 16 16;
 }
+.sidebar-brand {
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+.sidebar-role {
+    -fx-text-fill: #99cbc6;
+    -fx-font-size: 12px;
+}
 .sidebar .label-section { -fx-text-fill: #ffffff; }
+.sidebar-group {
+    -fx-text-fill: #7fb5b0;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
 .sidebar-item {
     -fx-background-color: transparent;
-    -fx-text-fill: #e9eef0;
+    -fx-text-fill: #e7f6f3;
     -fx-alignment: baseline-left;
-    -fx-background-radius: 6px;
+    -fx-background-radius: 8px;
     -fx-border-width: 2px;
     -fx-border-color: transparent;
-    -fx-border-radius: 6px;
+    -fx-border-radius: 8px;
     -fx-padding: 8 8 8 8;
     -fx-min-height: 32px;
     -fx-cursor: hand;
 }
-.sidebar-item:hover { -fx-background-color: #3a5b6b; }
-.sidebar-item:focused { -fx-border-color: #ecc46a; }
+.sidebar-item:hover { -fx-background-color: #1c514c; }
+.sidebar-item:focused { -fx-border-color: #fdba74; }
+/* Active item: tinted background + accent bar on the left edge.
+   Color-only, no size change (the resize-on-click lesson). */
+.sidebar-item-active {
+    -fx-background-color: #134e4a;
+    -fx-border-color: transparent;
+}
+.sidebar-item-active:hover { -fx-background-color: #1c514c; }
 
-.ai-status { -fx-text-fill: #1e7a94; -fx-font-size: 12px; }
+.ai-status { -fx-text-fill: -hub-primary-dark; -fx-font-size: 12px; }
+.ai-pill {
+    -fx-text-fill: -hub-primary-dark;
+    -fx-font-size: 12px;
+    -fx-background-color: -hub-primary-tint;
+    -fx-background-radius: 12px;
+    -fx-padding: 3 10 3 10;
+    -fx-font-weight: bold;
+}
 
 .scroll-pane, .scroll-pane .viewport { -fx-background-color: transparent; }
 
-/* Login: white card on the paper background. */
+/* Login: split hero - photo brand panel on the left (dark scrim keeps
+   the overlaid text readable), white form card on the right, both
+   centred in the window. */
 .login-root {
-    -fx-padding: 48 0 0 48;
-    -fx-max-width: 384px;
+    -fx-alignment: center;
+    -fx-spacing: 0;
+    -fx-padding: 48 48 48 48;
+}
+.login-hero {
+    -fx-background-color: #0f3f3b;
+    -fx-background-radius: 12 0 0 12;
+    -fx-min-width: 300px;
+    -fx-pref-width: 300px;
+    -fx-max-width: 300px;
+    -fx-min-height: 400px;
+    -fx-pref-height: 400px;
+    -fx-max-height: 400px;
+}
+.login-scrim {
+    -fx-background-color: rgba(15, 63, 59, 0.80);
+}
+.login-overlay {
+    -fx-padding: 32 28 32 28;
+    -fx-spacing: 8;
 }
 .login-card {
-    -fx-background-color: #ffffff;
-    -fx-background-radius: 8px;
-    -fx-padding: 24 24 24 24;
-    -fx-effect: dropshadow(gaussian, rgba(38,70,83,0.14), 6, 0.0, 0, 2);
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 0 12 12 0;
+    -fx-padding: 28 32 28 32;
+    -fx-min-width: 360px;
+    -fx-pref-width: 360px;
+    -fx-spacing: 8;
+    -fx-effect: -hub-shadow-lift;
+}
+.login-brand {
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+.login-tagline {
+    -fx-text-fill: #e7f6f3;
+    -fx-wrap-text: true;
+    -fx-max-width: 244;
+}
+.login-hero .brand-dot {
+    -fx-min-width: 14px;
+    -fx-max-width: 14px;
+    -fx-min-height: 14px;
+    -fx-max-height: 14px;
+    -fx-background-radius: 3px;
+    -fx-background-color: #fdba74;
+}
+.login-feature {
+    -fx-text-fill: #b9d8d4;
+    -fx-wrap-text: true;
+    -fx-max-width: 244;
+    -fx-padding: 2 0 2 0;
+}
+.login-heading {
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-ink;
+}
+/* Wordmark: small teal square beside a brand title. */
+.brand-dot {
+    -fx-min-width: 10px;
+    -fx-max-width: 10px;
+    -fx-min-height: 10px;
+    -fx-max-height: 10px;
+    -fx-background-radius: 2px;
+    -fx-background-color: -hub-primary;
 }
 
 /* Alarm-style time picker steppers: tiny arrows above/below the fields. */
 .stepper-button {
     -fx-background-color: transparent;
-    -fx-border-color: #cfd4d6;
+    -fx-border-color: #cbd5e1;
     -fx-border-radius: 3px;
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
     -fx-min-height: 24px;
     -fx-min-width: 40px;
     -fx-padding: 0 4 0 4;
     -fx-cursor: hand;
 }
-.stepper-button:hover { -fx-border-color: #6d7b83; }
-.stepper-button:focused { -fx-border-color: #264653; }
+.stepper-button:hover { -fx-border-color: -hub-muted; }
+.stepper-button:focused { -fx-border-color: -hub-primary-deep; }
 
-/* Dialogs and alerts share the paper palette. */
+/* Dialogs and alerts share the warm palette. */
 .dialog-pane {
-    -fx-background-color: #ffffff;
-    -fx-text-fill: #264653;
+    -fx-background-color: -hub-surface;
+    -fx-text-fill: -hub-ink;
 }
 .dialog-pane .header-panel {
-    -fx-background-color: #f6f1e7;
+    -fx-background-color: -hub-bg;
 }
 .dialog-pane .header-panel .label {
-    -fx-text-fill: #264653;
+    -fx-text-fill: -hub-ink;
     -fx-font-weight: bold;
 }
 .dialog-pane .button {
-    -fx-background-color: #2a9dbf;
+    -fx-background-color: -hub-primary;
     -fx-text-fill: #ffffff;
-    -fx-background-radius: 6px;
+    -fx-background-radius: 8px;
     -fx-cursor: hand;
 }
-.dialog-pane .button:hover { -fx-background-color: #227f9c; }
+.dialog-pane .button:hover { -fx-background-color: -hub-primary-dark; }
 
-/* Chat dialog: thread list + message bubbles. */
-.chat-scroll, .chat-scroll .viewport { -fx-background-color: #ffffff; }
-.chat-message {
-    -fx-background-color: #f6f1e7;
-    -fx-background-radius: 6px;
-    -fx-padding: 6 10 6 10;
-    -fx-text-fill: #264653;
+/* Chat dialog: thread list + aligned message bubbles. */
+.chat-scroll, .chat-scroll .viewport { -fx-background-color: -hub-surface; }
+.chat-bubble-own {
+    -fx-background-color: -hub-primary-tint;
+    -fx-background-radius: 10px;
+    -fx-padding: 6 12 6 12;
+    -fx-text-fill: -hub-primary-deep;
 }
-.label-sender { -fx-text-fill: #1e7a94; -fx-font-size: 12px; }
-.label-sender-own { -fx-text-fill: #e76f51; -fx-font-size: 12px; -fx-font-weight: bold; }
+.chat-bubble-other {
+    -fx-background-color: #f1f5f9;
+    -fx-background-radius: 10px;
+    -fx-padding: 6 12 6 12;
+    -fx-text-fill: #334155;
+}
+.label-sender { -fx-text-fill: -hub-muted; -fx-font-size: 12px; }
+.label-sender-own { -fx-text-fill: -hub-primary-dark; -fx-font-size: 12px; -fx-font-weight: bold; }
+
+/* Legacy chat-message retained so old code paths keep styling if the
+   class is still referenced during the transition. */
+.chat-message {
+    -fx-background-color: #f1f5f9;
+    -fx-background-radius: 10px;
+    -fx-padding: 6 12 6 12;
+    -fx-text-fill: #334155;
+}

@@ -8,6 +8,7 @@ import com.strawberryespresso.model.Errand;
 import com.strawberryespresso.model.Message;
 import com.strawberryespresso.model.User;
 
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -137,17 +138,23 @@ public class ChatDialog {
         }
     }
 
-    /** One message: sender + timestamp line, then the text. Own messages marked. */
-    private VBox messageRow(Message m) {
-        VBox row = new VBox(2);
+    /** One message: sender + timestamp meta line above a bubble. Own
+     *  messages align right with the tinted bubble, the other party
+     *  aligns left with the neutral bubble. */
+    private HBox messageRow(Message m) {
         boolean own = m.getSenderId().equals(user.getUserId());
+        VBox bubble = new VBox(2);
         Label sender = new Label((own ? "You" : m.getSenderId()) + "  " + m.getTimestamp());
         sender.getStyleClass().add(own ? "label-sender-own" : "label-sender");
         Label text = new Label(m.getText());
-        text.getStyleClass().add("chat-message");
+        text.getStyleClass().add(own ? "chat-bubble-own" : "chat-bubble-other");
         text.setWrapText(true);
-        text.setMaxWidth(360);
-        row.getChildren().addAll(sender, text);
+        text.setMaxWidth(300);
+        bubble.getChildren().addAll(sender, text);
+
+        HBox row = new HBox(8);
+        row.setAlignment(own ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        row.getChildren().add(bubble);
         return row;
     }
 }

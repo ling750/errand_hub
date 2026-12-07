@@ -7,6 +7,7 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
 /**
@@ -32,11 +33,34 @@ public class ErrandHubApp extends Application {
     public void start(Stage stage) {
         this.hub = sharedHub;
         this.stage = stage;
+        loadDisplayFonts();
         stage.setTitle("Campus Errand Hub");
         stage.setMinWidth(820);
         stage.setMinHeight(560);
         showLogin();
         stage.show();
+    }
+
+    /**
+     * Registers the bundled display font (Plus Jakarta Sans) with the
+     * JavaFX font system so CSS can use it by family name. Fails soft:
+     * if a file is missing, CSS falls back to Segoe UI via its font
+     * stack, so the app still runs.
+     */
+    private void loadDisplayFonts() {
+        String[] files = {"/fonts/PlusJakartaSans-Regular.ttf",
+                "/fonts/PlusJakartaSans-Bold.ttf"};
+        for (String file : files) {
+            try {
+                java.io.InputStream in = getClass().getResourceAsStream(file);
+                if (in != null) {
+                    Font.loadFont(in, 12);
+                    in.close();
+                }
+            } catch (Exception ex) {
+                // font is decorative; Segoe UI fallback keeps the app usable
+            }
+        }
     }
 
     /** Shows the login/register screen. */
