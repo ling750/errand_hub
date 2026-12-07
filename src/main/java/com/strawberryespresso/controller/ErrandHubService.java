@@ -124,16 +124,16 @@ public class ErrandHubService {
      */
     public PlannerSchedule planMyRunJobs(String runnerId) {
         Errand[] mine = errands.findByRunner(runnerId);
+        // only active jobs count: Accepted (a Pending/Cancelled line here
+        // would mean the runnerId column is stale, but filter defensively)
         int n = 0;
         for (int i = 0; i < mine.length; i++) {
-            String s = mine[i].getStatus();
-            if (!Errand.STATUS_COMPLETED.equals(s)) n++;
+            if (Errand.STATUS_ACCEPTED.equals(mine[i].getStatus())) n++;
         }
         Errand[] active = new Errand[n];
         int k = 0;
         for (int i = 0; i < mine.length; i++) {
-            String s = mine[i].getStatus();
-            if (!Errand.STATUS_COMPLETED.equals(s)) active[k++] = mine[i];
+            if (Errand.STATUS_ACCEPTED.equals(mine[i].getStatus())) active[k++] = mine[i];
         }
         if (ai == null) {
             PlannerSchedule fallback = new PlannerService(null, errands).planErrands(active);
@@ -186,41 +186,47 @@ public class ErrandHubService {
     // ---- steps 3-4: matching (deterministic scoring; AI adds explanation) ----
 
     /**
-     * Smart Runner Matching: deterministic weighted scores decide the
-     * ranking; when AI is available, AIHelper rewrites each runner's
+     * "Recommended errands": deterministic weighted scores rank the open
+     * errands for one runner; when AI is available, AIHelper rewrites each
      * explanation in friendlier language (score/rank are never AI's).
+     * Available runners only — an unavailable runner has no matches.
      */
-    public MatchResult[] recommendRunners(String errandId) throws ErrandNotFoundException {
-        Errand e = errands.findById(errandId);
-        if (e == null) throw new ErrandNotFoundException(errandId);
-        MatchResult[] ranked = matching.rankRunners(e);
+    public MatchResult[] recommendErrands(String runnerId) throws BusinessRuleException {
+        User runner = users.findById(runnerId);
+        if (runner == null) throw new BusinessRuleException("Runner not found: " + runnerId);
+        if (!runner.isRunnerRoleActive()) {
+            throw new BusinessRuleException(
+                    "You are currently in Requester mode. Switch to Runner role to get errand recommendations.");
+        }
+        MatchResult[] ranked = matching.rankErrands((com.strawberryespresso.model.Runner) runner,
+                errands.findOpen());
         if (ai != null && ranked.length > 0) {
-            rewriteExplanations(e, ranked);
+            rewriteErrandExplanations((com.strawberryespresso.model.Runner) runner, ranked);
         }
         return ranked;
     }
 
-    /** Asks the LLM to rewrite the deterministic explanations; AI failure
-     *  is non-fatal — the original explanations stay. */
-    private void rewriteExplanations(Errand e, MatchResult[] ranked) {
+    /** Asks the LLM to rewrite the deterministic errand explanations; AI
+     *  failure is non-fatal — the original explanations stay. */
+    private void rewriteErrandExplanations(com.strawberryespresso.model.Runner runner, MatchResult[] ranked) {
         StringBuilder facts = new StringBuilder();
         for (int i = 0; i < ranked.length; i++) {
-            facts.append(i + 1).append(". ").append(ranked[i].getRunner().getName())
+            facts.append(i + 1).append(". ").append(ranked[i].getErrand().getErrandId())
                  .append(" (match score ").append(ranked[i].getScore())
                  .append("/100): ").append(ranked[i].getExplanation()).append('\n');
         }
-        String prompt = "For a campus errand (" + e.getDescription() + ", from "
-                + e.getPickupLocation() + " to " + e.getDropoffLocation()
-                + ") these runners were scored by our system:\n" + facts
-                + "For each runner above, in the same order, reply with exactly one line: "
-                + "RunnerName: reason\n"
-                + "where reason is one short friendly sentence explaining the match "
-                + "(mention score, availability, distance or rating). Output nothing else.";
+        String prompt = "A student runner (" + runner.getName() + ", based at "
+                + runner.getBaseLocation() + ") asked which campus errands to pick up. "
+                + "Our system scored these open errands:\n" + facts
+                + "For each errand above, in the same order, reply with exactly one line: "
+                + "ErrandId: reason\n"
+                + "where reason is one short friendly sentence explaining why this errand "
+                + "suits the runner (mention score, distance, payment or urgency). Output nothing else.";
 
         try {
             String reply = ai.ask(prompt);
             for (int i = 0; i < ranked.length; i++) {
-                String reason = extractReasonFor(reply, ranked[i].getRunner().getName());
+                String reason = extractReasonFor(reply, ranked[i].getErrand().getErrandId());
                 if (reason != null && !reason.isEmpty()) {
                     ranked[i].setExplanation(reason);
                 }
@@ -231,14 +237,15 @@ public class ErrandHubService {
     }
 
     /**
-     * Tolerant extraction (String methods only): finds the runner's name in
-     * the reply and takes the text after the following colon, trimmed of
-     * JSON punctuation. Handles plain lines and JSON arrays of strings.
+     * Tolerant extraction (String methods only): finds the subject's name
+     * (errand id or runner name) in the reply and takes the text after the
+     * following colon, trimmed of JSON punctuation. Handles plain lines and
+     * JSON arrays of strings.
      */
-    private String extractReasonFor(String reply, String runnerName) {
-        int nameIdx = reply.indexOf(runnerName);
+    private String extractReasonFor(String reply, String subject) {
+        int nameIdx = reply.indexOf(subject);
         if (nameIdx < 0) return null;
-        int colon = reply.indexOf(':', nameIdx + runnerName.length());
+        int colon = reply.indexOf(':', nameIdx + subject.length());
         if (colon < 0) return null;
         int end = colon + 1;
         while (end < reply.length()) {
@@ -305,6 +312,29 @@ public class ErrandHubService {
         if (!errands.completeErrand(errandId, runnerId)) {
             throw new BusinessRuleException(
                     "Errand " + errandId + " cannot be completed now (status: " + e.getStatus() + ").");
+        }
+    }
+
+    // ---- requester cancels the errand (before completion/payment) ----
+
+    /**
+     * The requester cancels an errand. Allowed while Pending or Accepted;
+     * once Completed the work is done and payment becomes due, so a
+     * completed errand can no longer be cancelled. Runners cannot cancel.
+     */
+    public void cancelErrand(String requesterId, String errandId)
+            throws ErrandNotFoundException, BusinessRuleException {
+        Errand e = requireErrand(errandId);
+        if (!e.getRequesterId().equals(requesterId)) {
+            throw new BusinessRuleException("Only the requester can cancel this errand.");
+        }
+        if (payments.findByErrand(errandId) != null) {
+            throw new BusinessRuleException(
+                    "This errand already has a payment recorded and can no longer be cancelled.");
+        }
+        if (!errands.cancelErrand(errandId, requesterId)) {
+            throw new BusinessRuleException(
+                    "Errand " + errandId + " cannot be cancelled now (status: " + e.getStatus() + ").");
         }
     }
 

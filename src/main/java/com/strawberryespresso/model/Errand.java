@@ -4,10 +4,13 @@ package com.strawberryespresso.model;
 public class Errand {
 
     // Errand lifecycle statuses: Pending -> Accepted -> Completed;
+    // the requester may cancel from Pending/Accepted -> Cancelled
+    // (never after completion, when payment becomes due);
     // payment and rating state live in payments.txt / ratings.txt
     public static final String STATUS_PENDING = "Pending";
     public static final String STATUS_ACCEPTED = "Accepted";
     public static final String STATUS_COMPLETED = "Completed";
+    public static final String STATUS_CANCELLED = "Cancelled";
 
     private String errandId;
     private String requesterId;

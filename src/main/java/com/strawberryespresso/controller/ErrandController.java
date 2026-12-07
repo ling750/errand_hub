@@ -99,8 +99,7 @@ public class ErrandController {
         for (int i = 0; i < errandCount; i++) {
             String st = errands[i].getStatus();
             if (runnerId.equals(errands[i].getRunnerId())
-                    && !Errand.STATUS_COMPLETED.equals(st)
-                    && !Errand.STATUS_PENDING.equals(st)) {
+                    && Errand.STATUS_ACCEPTED.equals(st)) {
                 n++;
             }
         }
@@ -128,6 +127,20 @@ public class ErrandController {
         if (e == null || !runnerId.equals(e.getRunnerId())) return false;
         if (!Errand.STATUS_ACCEPTED.equals(e.getStatus())) return false;
         e.setStatus(Errand.STATUS_COMPLETED);
+        save();
+        return true;
+    }
+
+    /** Requester cancels: Pending/Accepted -> Cancelled (runner cleared). */
+    public boolean cancelErrand(String errandId, String requesterId) {
+        Errand e = findById(errandId);
+        if (e == null || !requesterId.equals(e.getRequesterId())) return false;
+        if (!Errand.STATUS_PENDING.equals(e.getStatus())
+                && !Errand.STATUS_ACCEPTED.equals(e.getStatus())) {
+            return false;
+        }
+        e.setStatus(Errand.STATUS_CANCELLED);
+        e.setRunnerId("");
         save();
         return true;
     }

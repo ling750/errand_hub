@@ -59,6 +59,10 @@
     -fx-background-color: #2a9dbf;
     -fx-text-fill: #ffffff;
 }
+.badge-cancelled {
+    -fx-background-color: #e7e0d3;
+    -fx-text-fill: #264653;
+}
 .badge-urgent {
     -fx-background-color: #e76f51;
     -fx-text-fill: #ffffff;
@@ -85,11 +89,16 @@
 .meta-dot-saffron { -fx-background-color: #ecc46a; }
 .meta-text { -fx-text-fill: #6d7b83; }
 
-/* Errand cards: white rounded panels on the paper background. */
+/* Errand cards: white rounded panels on the paper background.
+   Fixed width so every card - long or short description - is the same
+   size (512px content + 16px padding each side). */
 .card {
     -fx-background-color: #ffffff;
     -fx-background-radius: 8px;
     -fx-padding: 12 16 12 16;
+    -fx-max-width: 544px;
+    -fx-pref-width: 544px;
+    -fx-min-width: 544px;
     -fx-effect: dropshadow(gaussian, rgba(38,70,83,0.14), 6, 0.0, 0, 2);
 }
 

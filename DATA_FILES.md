@@ -29,7 +29,7 @@ Example: `elin|Elin Lim|pass123|RN|RUNNER|1|UM Post Office`
 | dropoffLocation | free text (campus location) |
 | deadline | `yyyy-MM-dd HH:mm` |
 | payment | offered amount in RM |
-| status | `Pending` / `Accepted` / `Completed` — payment and rating state live in payments.txt / ratings.txt |
+| status | `Pending` / `Accepted` / `Completed` / `Cancelled` — requester may cancel while Pending or Accepted (runner is cleared); payment and rating state live in payments.txt / ratings.txt |
 | urgent | `1`/`0` — requester-flagged as needing immediate attention (lines without this field load as `0`) |
 
 ## data/messages.txt — one line per chat message

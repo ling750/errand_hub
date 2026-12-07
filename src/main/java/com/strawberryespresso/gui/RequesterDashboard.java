@@ -5,12 +5,10 @@ import com.strawberryespresso.exception.BusinessRuleException;
 import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
-import com.strawberryespresso.model.MatchResult;
 import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.User;
 
-import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
@@ -22,10 +20,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Requester dashboard: post errands, run the AI Planner, review
- * recommended runners, confirm acceptances, pay and rate runners.
- * Every action goes through ErrandHubService; the two AI calls run in
- * background Tasks so the window never freezes.
+ * Requester dashboard: post errands, track their progress, pay and rate
+ * runners, cancel ongoing errands. Every action goes through
+ * ErrandHubService.
  */
 public class RequesterDashboard {
 
@@ -34,7 +31,6 @@ public class RequesterDashboard {
     private final User user;
     private final BorderPane root = new BorderPane();
     private final VBox content = new VBox(12);
-    private Task<Void> runningTask; // only one AI call at a time
 
     public RequesterDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
         this.app = app;
@@ -60,7 +56,6 @@ public class RequesterDashboard {
 
         addItem(sidebar, "My errands", this::showMyErrands);
         addItem(sidebar, "Post errands", this::showPostForm);
-        addItem(sidebar, "Recommended runners", this::showRecommend);
         addItem(sidebar, "Switch to Runner", () -> switchRole());
         addItem(sidebar, "Log out", () -> app.showLogin());
 
@@ -265,86 +260,6 @@ public class RequesterDashboard {
         }
     }
 
-    /** Asks for an errand ID and shows ranked runners with explanations. */
-    private void showRecommend() {
-        content.getChildren().clear();
-        content.getChildren().add(sectionTitle("Recommended runners"));
-
-        Errand[] open = hub.myPostedErrands(user.getUserId());
-        final Errand[] chosen = {null};
-        javafx.scene.control.MenuButton picker = new javafx.scene.control.MenuButton("Choose an errand");
-        picker.getStyleClass().add("field");
-        for (int i = 0; i < open.length; i++) {
-            final Errand candidate = open[i];
-            javafx.scene.control.MenuItem item = new javafx.scene.control.MenuItem(
-                    candidate.getErrandId() + " - " + candidate.getDescription());
-            item.setOnAction(e -> {
-                picker.setText(candidate.getErrandId() + " - " + candidate.getDescription());
-                chosen[0] = candidate;
-            });
-            picker.getItems().add(item);
-        }
-
-        Label results = new Label();
-        results.setWrapText(true);
-        results.setMaxWidth(512);
-        Button show = new Button("Show recommendations");
-        show.setOnAction(ev -> {
-            if (chosen[0] == null) {
-                return; // nothing picked yet
-            }
-            results.setText("Ranking runners...");
-            if (runningTask != null && runningTask.isRunning()) {
-                return;
-            }
-            String errandId = chosen[0].getErrandId();
-            runningTask = new Task<>() {
-                @Override
-                protected Void call() {
-                    MatchResult[] ranked;
-                    try {
-                        ranked = hub.recommendRunners(errandId);
-                    } catch (ErrandNotFoundException ex) {
-                        ranked = new MatchResult[0];
-                    }
-                    final MatchResult[] finalRanked = ranked;
-                    javafx.application.Platform.runLater(() -> renderRecommendations(finalRanked));
-                    return null;
-                }
-            };
-            new Thread(runningTask).start();
-        });
-        // button sits tight under the picker, like a label-to-field pair
-        VBox pickerAndButton = new VBox(2);
-        pickerAndButton.getChildren().addAll(fieldGroup("Errand", picker), show);
-        content.getChildren().addAll(pickerAndButton, results);
-        if (open.length == 0) {
-            content.getChildren().add(muted("Post an errand first - recommendations need an errand to rank for."));
-        }
-    }
-
-    private void renderRecommendations(MatchResult[] ranked) {
-        content.getChildren().removeIf(n -> "recommend-results".equals(n.getId()));
-        if (ranked.length == 0) {
-            content.getChildren().add(muted("No available runners right now."));
-            return;
-        }
-        VBox resultsBox = new VBox(6);
-        resultsBox.setId("recommend-results");
-        for (int i = 0; i < ranked.length; i++) {
-            Label name = new Label((i + 1) + ". " + ranked[i].getRunner().getName() + " ("
-                    + ranked[i].getRunner().getUserId() + ")  score "
-                    + String.format("%.0f/100", ranked[i].getScore()));
-            name.getStyleClass().add("label-rowhead");
-            Label why = new Label(ranked[i].getExplanation());
-            why.setWrapText(true);
-            why.setMaxWidth(500);
-            why.getStyleClass().add("label-muted");
-            resultsBox.getChildren().addAll(name, why);
-        }
-        content.getChildren().add(resultsBox);
-    }
-
     /** Role switch via the facade's polymorphic swap; refreshes the scene. */
     private void switchRole() {
         try {
@@ -386,18 +301,39 @@ public class RequesterDashboard {
         row.getChildren().addAll(head, desc, metaRow(e));
 
         if (requesterActions) {
-            HBox actions = new HBox(8);
+            // status message on its own row; every button sits together in
+            // one bottom-left row so they align across cards
             String s = e.getStatus();
+            Button primary = null;
+            Label message = null;
             if (Errand.STATUS_ACCEPTED.equals(s)) {
-                // runner is working on it; nothing for the requester to do yet
-                actions.getChildren().add(muted("Accepted by " + e.getRunnerId()
-                        + " - waiting for the runner to complete it."));
+                message = muted("Accepted by " + e.getRunnerId()
+                        + " - waiting for the runner to complete it.");
+                primary = action("Cancel errand", ev -> {
+                    try {
+                        hub.cancelErrand(user.getUserId(), e.getErrandId());
+                        showMyErrands();
+                    } catch (ErrandNotFoundException | BusinessRuleException ex) {
+                        showDialog(ex);
+                    }
+                });
+            } else if (Errand.STATUS_PENDING.equals(s)) {
+                // not accepted yet: the requester can withdraw it
+                message = muted("Waiting for a runner to accept.");
+                primary = action("Cancel errand", ev -> {
+                    try {
+                        hub.cancelErrand(user.getUserId(), e.getErrandId());
+                        showMyErrands();
+                    } catch (ErrandNotFoundException | BusinessRuleException ex) {
+                        showDialog(ex);
+                    }
+                });
             } else if (Errand.STATUS_COMPLETED.equals(s)) {
                 // payment -> mark as paid -> rate: exactly one action at a time
                 boolean recorded = hub.isPaymentRecorded(e.getErrandId());
                 boolean rated = hub.isRated(e.getErrandId());
                 if (!recorded) {
-                    actions.getChildren().add(action("Record payment (RM "
+                    primary = action("Record payment (RM "
                             + String.format("%.2f", e.getPayment()) + ")", ev -> {
                         try {
                             hub.recordPayment(user.getUserId(), e.getErrandId());
@@ -405,11 +341,11 @@ public class RequesterDashboard {
                         } catch (ErrandNotFoundException | BusinessRuleException ex) {
                             showDialog(ex);
                         }
-                    }));
+                    });
                 } else {
                     boolean markedPaid = hub.isPaymentMarkedPaid(e.getErrandId());
                     if (!markedPaid) {
-                        actions.getChildren().add(action("Mark as paid (RM "
+                        primary = action("Mark as paid (RM "
                                 + String.format("%.2f", e.getPayment()) + ")", ev -> {
                             try {
                                 hub.markPaid(user.getUserId(), e.getErrandId());
@@ -417,25 +353,31 @@ public class RequesterDashboard {
                             } catch (ErrandNotFoundException | BusinessRuleException ex) {
                                 showDialog(ex);
                             }
-                        }));
+                        });
                     } else if (!rated) {
-                        actions.getChildren().add(action("Rate runner", ev -> rateDialog(e)));
+                        primary = action("Rate runner", ev -> rateDialog(e));
                     } else {
-                        actions.getChildren().add(muted("Runner paid and rated - errand closed."));
+                        message = muted("Runner paid and rated - errand closed.");
                     }
                 }
+            }
+            if (message != null) {
+                row.getChildren().add(message);
+            }
+            HBox actions = new HBox(8);
+            actions.setAlignment(javafx.geometry.Pos.BOTTOM_RIGHT);
+            if (primary != null) {
+                actions.getChildren().add(primary);
+            }
+            if (hub.isChatOpen(e)) {
+                Button chat = new Button("Chat with " + e.getRunnerId());
+                chat.getStyleClass().add("button-quiet");
+                chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
+                actions.getChildren().add(chat);
             }
             if (!actions.getChildren().isEmpty()) {
                 row.getChildren().add(actions);
             }
-        }
-        if (hub.isChatOpen(e)) {
-            Button chat = new Button("Chat with " + e.getRunnerId());
-            chat.getStyleClass().add("button-quiet");
-            chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
-            HBox chatRow = new HBox(8);
-            chatRow.getChildren().add(chat);
-            row.getChildren().add(chatRow);
         }
         return row;
     }
@@ -446,7 +388,8 @@ public class RequesterDashboard {
      *  build. Completed errands keep the urgency info in the history log
      *  only. */
     private Label urgentBadge(Errand e) {
-        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())) {
+        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())
+                || Errand.STATUS_CANCELLED.equals(e.getStatus())) {
             return new Label();
         }
         Label badge = new Label("URGENT");
@@ -460,6 +403,7 @@ public class RequesterDashboard {
         badge.getStyleClass().addAll("badge",
                 Errand.STATUS_PENDING.equals(status) ? "badge-pending"
                 : Errand.STATUS_ACCEPTED.equals(status) ? "badge-accepted"
+                : Errand.STATUS_CANCELLED.equals(status) ? "badge-cancelled"
                 : "badge-completed");
         return badge;
     }
