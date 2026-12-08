@@ -31,6 +31,7 @@ public class RequesterDashboard {
     private final User user;
     private final BorderPane root = new BorderPane();
     private final VBox content = new VBox(12);
+    private Label roleLabel;
     private Button activeItem; // sidebar item of the current screen
 
     public RequesterDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
@@ -56,9 +57,9 @@ public class RequesterDashboard {
 
         Label brand = new Label("Errand Hub");
         brand.getStyleClass().add("sidebar-brand");
-        Label role = new Label(user.getName() + " - Requester");
-        role.getStyleClass().add("sidebar-role");
-        sidebar.getChildren().addAll(brand, role);
+        roleLabel = new Label(user.getName() + " - Requester");
+        roleLabel.getStyleClass().add("sidebar-role");
+        sidebar.getChildren().addAll(brand, roleLabel);
         addSidebarHeading(sidebar, "MY ERRANDS");
         activeItem = addItem(sidebar, "My errands", () -> {
             selectedStage = null; // sidebar re-entry opens the default tab
@@ -66,6 +67,7 @@ public class RequesterDashboard {
         });
         addItem(sidebar, "Post errands", this::showPostForm);
         addSidebarHeading(sidebar, "ACCOUNT");
+        addItem(sidebar, "Profile", this::showProfile);
         addItem(sidebar, "Switch to Runner", () -> switchRole());
         sidebar.getChildren().add(new Region());
         VBox.setVgrow(sidebar.getChildren().get(sidebar.getChildren().size() - 1),
@@ -422,6 +424,45 @@ public class RequesterDashboard {
         }
     }
 
+   private void showProfile() {
+        content.getChildren().clear();
+
+        double rating = hub.getRunnerAverageRating(user.getUserId());
+        RunnerProfileView profileView = new RunnerProfileView(
+                user.getUserId(),
+                user.getName(),
+                rating,
+                user.getPhotoPath()
+        );
+
+        profileView.setOnSaveProfile((newName, newPhotoPath) -> {
+            hub.updateProfile(user.getUserId(), newName, newPhotoPath);
+            roleLabel.setText(newName + " _ Requester");
+        });
+
+        javafx.collections.ObservableList<RunnerProfileView.EarningRecord> records =
+                javafx.collections.FXCollections.observableArrayList();
+        double totalSpent = 0.0;
+
+        for (var e : hub.myPostedErrands(user.getUserId())) {
+            var p = hub.getPaymentForErrand(e.getErrandId());
+            double amount = (p != null) ? p.getAmount() : e.getPayment();
+            if (hub.isPaymentMarkedPaid(e.getErrandId())) {
+                totalSpent += amount;
+            }
+
+            records.add(new RunnerProfileView.EarningRecord(
+                    e.getErrandId(),
+                    e.getDescription(),
+                    e.getPickupLocation() + " -> " + e.getDropoffLocation(),
+                    amount
+            ));
+        }
+
+        profileView.configureAsRequester(totalSpent, records);
+        content.getChildren().add(profileView);
+    }
+    
     /** Role switch via the facade's polymorphic swap; refreshes the scene. */
     private void switchRole() {
         try {

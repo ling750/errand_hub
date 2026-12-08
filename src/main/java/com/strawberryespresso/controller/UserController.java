@@ -59,6 +59,15 @@ public class UserController {
         return true;
     }
 
+    public boolean updateProfile(String userId, String newName, String newPhotoPath) {
+    User u = findById(userId);
+    if (u == null) return false;
+    u.setName(newName);
+    u.setPhotoPath(newPhotoPath);
+    save();
+    return true;
+}
+    
     /** Loop-based search by id; returns null if not found. */
     public User findById(String userId) {
         for (int i = 0; i < userCount; i++) {
@@ -110,6 +119,7 @@ public class UserController {
                 u = new Requester(f[0], f[1], f[2], f[4]);
             }
             if (f.length >= 7) u.setBaseLocation(f[6]);
+            if (f.length >= 8) u.setPhotoPath(f[7]);
             users[userCount++] = u;
         }
     }
@@ -122,7 +132,7 @@ public class UserController {
             String available = (u instanceof Runner) ? (((Runner) u).isAvailable() ? "1" : "0") : "";
             lines[i] = TextFileUtil.joinFields(new String[] {
                     u.getUserId(), u.getName(), u.getPasswordForFile(), type,
-                    u.getActiveRole(), available, u.getBaseLocation()});
+                    u.getActiveRole(), available, u.getBaseLocation(), u.getPhotoPath()});
         }
         TextFileUtil.writeLines(FILE, lines);
     }
