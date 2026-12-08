@@ -2,3 +2,5 @@ E005|huiling|xinjun|6.5|Paid
 E006|elin|huiling|2.0|Paid
 E007|xinjun|yihan|131.0|Paid
 E001|huiling|yihan|2.0|Paid
+E004|huiling|yihan|2.0|Paid
+E009|huiling|yihan|212.0|Paid

@@ -139,10 +139,8 @@ public class ConsoleMenu {
         System.out.println("5. Complete an errand");
         System.out.println("6. View my assigned errands");
         System.out.println("7. Chat with a requester about an errand");
-        System.out.println("8. Save / unsave an errand");
-        System.out.println("9. View my saved errands");
-        System.out.println("10. View my earnings");
-        System.out.println("11. Switch to Requester role");
+        System.out.println("8. View my earnings");
+        System.out.println("9. Switch to Requester role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
@@ -153,10 +151,8 @@ public class ConsoleMenu {
             case 5 -> doComplete();
             case 6 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
             case 7 -> doChat(false);
-            case 8 -> doToggleSave();
-            case 9 -> listErrands(hub.savedErrandsFor(currentUser.getUserId()));
-            case 10 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
-            case 11 -> doSwitchRole();
+            case 8 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
+            case 9 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
@@ -389,19 +385,6 @@ public class ConsoleMenu {
             }
         } catch (ErrandNotFoundException | BusinessRuleException ex) {
             System.out.println("[" + ex.getClass().getSimpleName() + "] " + ex.getMessage());
-        }
-    }
-
-    /** Saves or unsaves an errand for the logged-in runner. */
-    private void doToggleSave() {
-        System.out.print("Errand ID: ");
-        String errandId = in.nextLine().trim();
-        if (hub.isSavedBy(currentUser.getUserId(), errandId)) {
-            hub.unsaveErrand(currentUser.getUserId(), errandId);
-            System.out.println("Removed " + errandId + " from your saved errands.");
-        } else {
-            hub.saveErrand(currentUser.getUserId(), errandId);
-            System.out.println("Saved " + errandId + ". View it under 'my saved errands'.");
         }
     }
 

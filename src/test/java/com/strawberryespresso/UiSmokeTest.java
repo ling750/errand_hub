@@ -100,7 +100,7 @@ public class UiSmokeTest extends Application {
         try {
             com.strawberryespresso.model.Message own = new com.strawberryespresso.model.Message(
                     "M001", "E001", elin.getUserId(), "hi", "2026-12-07 10:00");
-            ChatDialog dialog = new ChatDialog(hub, elin, findErrand(hub, elin));
+            ChatDialog dialog = new ChatDialog(hub, elin, findErrand(hub, elin), stage.getScene().getWindow());
             // reflection-free: build the row via a public-ish path is not
             // available, so verify the CSS classes exist in the stylesheet
             String css = new String(java.nio.file.Files.readAllBytes(

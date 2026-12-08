@@ -66,7 +66,6 @@ public class RunnerDashboard {
         addItem(sidebar, "Plan my day", this::runPlanner);
         addItem(sidebar, "Recommended errands", this::runRecommendations);
         addItem(sidebar, "Browse open errands", this::showBrowse);
-        addItem(sidebar, "Saved errands", this::showSaved);
         addSidebarHeading(sidebar, "ACCOUNT");
         addItem(sidebar, "Earnings", this::showEarnings);
         addItem(sidebar, "Switch to Requester", () -> switchRole());
@@ -410,7 +409,13 @@ public class RunnerDashboard {
         search.setOnAction(ev -> renderBrowseResults(searchErrands(keyword.getText(),
                 minPay.getText(), maxPay.getText(), pickupValue[0], urgentOnly.isSelected())));
 
+        // one shared control height so the checkbox and buttons sit on the
+        // same centre line as the 30px fields instead of the row's top
+        urgentOnly.setMaxHeight(30);
+        search.setMinHeight(30);
+
         HBox filters = new HBox(8);
+        filters.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         filters.getChildren().addAll(keyword, minPay, maxPay, pickup, urgentOnly, search);
         content.getChildren().add(filters);
 
@@ -495,21 +500,6 @@ public class RunnerDashboard {
         pager.getStyleClass().add("pager");
         pager.getChildren().addAll(prev, pageLabel, next);
         return pager;
-    }
-
-    /** The runner's saved errands, with Unsave and Accept where still Pending. */
-    private void showSaved() {
-        content.getChildren().clear();
-        Errand[] savedErrands = hub.savedErrandsFor(user.getUserId());
-        content.getChildren().add(screenHeader("Saved errands", savedErrands.length + " saved"));
-        if (savedErrands.length == 0) {
-            content.getChildren().add(emptyState("Nothing saved yet",
-                    "Browse open errands and save the interesting ones to find them later."));
-            return;
-        }
-        for (Errand e : savedErrands) {
-            content.getChildren().add(savedRow(e));
-        }
     }
 
     private void showEarnings() {
@@ -616,7 +606,7 @@ public class RunnerDashboard {
     private Button chatButton(Errand e) {
         Button chat = new Button("Chat");
         chat.getStyleClass().add("button-soft");
-        chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
+        chat.setOnAction(ev -> new ChatDialog(hub, user, e, getWindow()).show());
         return chat;
     }
 
@@ -626,18 +616,35 @@ public class RunnerDashboard {
         if (r == null) {
             return;
         }
-        javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(
-                javafx.scene.control.Alert.AlertType.INFORMATION);
-        dialog.setTitle("Rating for " + e.getErrandId());
-        dialog.setHeaderText(r.getStars() + " / 5 stars from " + e.getRequesterId());
-        dialog.setContentText(r.getComment() == null || r.getComment().isEmpty()
+
+        VBox box = new VBox(8);
+        box.getStyleClass().add("login-card");
+        Label heading = new Label("Rating for " + e.getErrandId());
+        heading.getStyleClass().add("label-section");
+        Label from = new Label("From " + e.getRequesterId());
+        from.getStyleClass().add("label-muted");
+        box.getChildren().addAll(heading, from, StarRating.displayFor(r.getStars()));
+        Label comment = new Label(r.getComment() == null || r.getComment().isEmpty()
                 ? "(no comment)" : r.getComment());
+        comment.getStyleClass().add("label-muted");
+        comment.setWrapText(true);
+        comment.setMaxWidth(384);
+        box.getChildren().add(comment);
+
+        javafx.scene.control.Dialog<Void> dialog = new javafx.scene.control.Dialog<>();
+        dialog.setTitle("Rating");
+        if (getWindow() != null) {
+            dialog.initOwner(getWindow());
+        }
+        dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
+        dialog.getDialogPane().getButtonTypes().add(
+                javafx.scene.control.ButtonType.CLOSE);
         dialog.showAndWait();
     }
 
-    /** Browse card with Accept and Save/Unsave; urgent errands carry a badge. */
+    /** Browse card with Accept; urgent errands carry a badge. */
     private VBox browseRow(Errand e) {
         VBox row = new VBox(8);
         row.getStyleClass().add("card");
@@ -675,80 +682,9 @@ public class RunnerDashboard {
             }
         });
 
-        // toggle save state; the browse list itself keeps its filters
-        final String[] savedState = {hub.isSavedBy(user.getUserId(), e.getErrandId()) ? "saved" : ""};
-        Button saveToggle = new Button(savedState[0].isEmpty() ? "Save" : "Unsave");
-        saveToggle.getStyleClass().add("button-soft");
-        saveToggle.setOnAction(ev -> {
-            if (savedState[0].isEmpty()) {
-                hub.saveErrand(user.getUserId(), e.getErrandId());
-                savedState[0] = "saved";
-                saveToggle.setText("Unsave");
-            } else {
-                hub.unsaveErrand(user.getUserId(), e.getErrandId());
-                savedState[0] = "";
-                saveToggle.setText("Save");
-            }
-        });
-
         HBox buttons = new HBox(8);
         buttons.setAlignment(javafx.geometry.Pos.BOTTOM_RIGHT);
-        buttons.getChildren().addAll(accept, saveToggle);
-        row.getChildren().add(buttons);
-        return row;
-    }
-
-    /** Saved-errand card: Unsave, plus Accept while still Pending. */
-    private VBox savedRow(Errand e) {
-        VBox row = new VBox(8);
-        row.getStyleClass().add("card");
-
-        HBox head = new HBox(8);
-        Label id = new Label(e.getErrandId());
-        id.getStyleClass().add("label-rowhead");
-        Label chip = new Label(e.getCategory());
-        chip.getStyleClass().add("chip-category");
-        Label badge = statusBadge(e.getStatus());
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
-        pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(id, chip, badge, urgentBadge(e), spacer, pay);
-
-        Label desc = new Label(e.getCategory() + " - " + e.getDescription());
-        desc.getStyleClass().add("errand-desc");
-        desc.setWrapText(true);
-        desc.setMaxWidth(736);
-
-        row.getChildren().addAll(head, desc, metaRow(e));
-
-        HBox buttons = new HBox(8);
-        buttons.setAlignment(javafx.geometry.Pos.BOTTOM_RIGHT);
-        Button unsave = new Button("Unsave");
-        unsave.getStyleClass().add("button-quiet");
-        unsave.setOnAction(ev -> {
-            hub.unsaveErrand(user.getUserId(), e.getErrandId());
-            showSaved();
-        });
-        buttons.getChildren().add(unsave);
-        if (Errand.STATUS_PENDING.equals(e.getStatus())) {
-            Button accept = new Button("Accept");
-            accept.setOnAction(ev -> {
-                try {
-                    hub.acceptErrand(user.getUserId(), e.getErrandId());
-                    // accepted errands move to the runner's jobs; drop the save
-                    hub.unsaveErrand(user.getUserId(), e.getErrandId());
-                    showAssigned();
-                } catch (ErrandNotFoundException | BusinessRuleException ex) {
-                    if (ex instanceof ErrandNotFoundException enfe) {
-                        DialogUtil.showErrandNotFound(enfe);
-                    } else {
-                        DialogUtil.showBusinessRule((BusinessRuleException) ex);
-                    }
-                }
-            });
-            buttons.getChildren().add(accept);
-        }
+        buttons.getChildren().addAll(accept);
         row.getChildren().add(buttons);
         return row;
     }
@@ -820,6 +756,11 @@ public class RunnerDashboard {
         Button b = new Button(text);
         b.setOnAction(handler);
         return b;
+    }
+
+    /** Main window for dialog ownership, resolved from the live scene. */
+    private javafx.stage.Window getWindow() {
+        return root.getScene() == null ? null : root.getScene().getWindow();
     }
 
     /** Screen title with a summary chip beside it (e.g. "3 open errands"). */

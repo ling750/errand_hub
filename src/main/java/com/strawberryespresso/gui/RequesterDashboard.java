@@ -60,7 +60,10 @@ public class RequesterDashboard {
         role.getStyleClass().add("sidebar-role");
         sidebar.getChildren().addAll(brand, role);
         addSidebarHeading(sidebar, "MY ERRANDS");
-        activeItem = addItem(sidebar, "My errands", this::showMyErrands);
+        activeItem = addItem(sidebar, "My errands", () -> {
+            selectedStage = null; // sidebar re-entry opens the default tab
+            showMyErrands();
+        });
         addItem(sidebar, "Post errands", this::showPostForm);
         addSidebarHeading(sidebar, "ACCOUNT");
         addItem(sidebar, "Switch to Runner", () -> switchRole());
@@ -106,8 +109,12 @@ public class RequesterDashboard {
     /** My errands as one page per lifecycle stage: chip tabs under the
      *  header pick the stage, and the page lists only that stage's
      *  errands. The default tab is the first stage that has errands
-     *  (active work first). Actions stay gated by status exactly as
-     *  before (the card buttons decide themselves). */
+     *  (active work first), unless a tab was already chosen - actions
+     *  refresh the page but keep the user on their tab. Actions stay
+     *  gated by status exactly as before (the card buttons decide
+     *  themselves). */
+    private String selectedStage; // null = default (first non-empty)
+
     private void showMyErrands() {
         Errand[] errands = hub.myPostedErrands(user.getUserId());
 
@@ -157,14 +164,28 @@ public class RequesterDashboard {
         while (first < stages.length && counts[first] == 0) {
             first++;
         }
+        // restore the user's chosen tab across refreshes; fall back to the
+        // default when none was picked or its bucket emptied out
+        int open = first;
+        if (selectedStage != null) {
+            for (int i = 0; i < stages.length; i++) {
+                if (stages[i].equals(selectedStage)) {
+                    if (counts[i] > 0 || i == first) {
+                        open = i;
+                    }
+                    break;
+                }
+            }
+        }
         for (int i = 0; i < stages.length; i++) {
             final int index = i;
             Button tab = new Button(stages[i] + " (" + counts[i] + ")");
             tab.getStyleClass().add("status-tab");
-            if (i == first) {
+            if (i == open) {
                 tab.getStyleClass().add("status-tab-active");
             }
             tab.setOnAction(ev -> {
+                selectedStage = stages[index];
                 for (javafx.scene.Node sibling : tabs.getChildren()) {
                     sibling.getStyleClass().remove("status-tab-active");
                 }
@@ -175,7 +196,7 @@ public class RequesterDashboard {
         }
         content.getChildren().add(tabs);
 
-        renderStatusPage(buckets[first], counts[first], hints[first]);
+        renderStatusPage(buckets[open], counts[open], hints[open]);
     }
 
     /** Renders one status page below the tab bar. */
@@ -515,7 +536,7 @@ public class RequesterDashboard {
             if (hub.isChatOpen(e)) {
                 Button chat = new Button("Chat with " + e.getRunnerId());
                 chat.getStyleClass().add("button-soft");
-                chat.setOnAction(ev -> new ChatDialog(hub, user, e).show());
+                chat.setOnAction(ev -> new ChatDialog(hub, user, e, getWindow()).show());
                 actions.getChildren().add(chat);
             }
             if (!actions.getChildren().isEmpty()) {
@@ -595,7 +616,8 @@ public class RequesterDashboard {
     private void rateDialog(Errand e) {
         VBox box = new VBox(8);
         final Integer[] picked = {null};
-        StarRating stars = new StarRating(value -> picked[0] = value == 0 ? null : value);        TextField comment = new TextField();
+        StarRating stars = new StarRating(value -> picked[0] = value == 0 ? null : value);
+        TextField comment = new TextField();
         comment.getStyleClass().add("field");
         Label error = new Label();
         error.getStyleClass().add("label-error");
@@ -612,6 +634,9 @@ public class RequesterDashboard {
 
         javafx.scene.control.Dialog<Void> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Rate runner");
+        if (getWindow() != null) {
+            dialog.initOwner(getWindow());
+        }
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
@@ -621,7 +646,10 @@ public class RequesterDashboard {
         dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CANCEL);
         dialog.setResult(null);
         Button hidden = (Button) dialog.getDialogPane().lookupButton(javafx.scene.control.ButtonType.CANCEL);
+        // unmanaged as well as invisible: a merely invisible button keeps
+        // its layout slot, leaving dead space below the form
         hidden.setVisible(false);
+        hidden.setManaged(false);
         cancel.setOnAction(ev -> hidden.fire());
         submit.setOnAction(ev -> {
             if (picked[0] == null) {
@@ -713,6 +741,11 @@ public class RequesterDashboard {
         } else if (ex instanceof BusinessRuleException bre) {
             DialogUtil.showBusinessRule(bre);
         }
+    }
+
+    /** Main window for dialog ownership, resolved from the live scene. */
+    private javafx.stage.Window getWindow() {
+        return root.getScene() == null ? null : root.getScene().getWindow();
     }
 
     /** Screen title with a summary chip beside it (e.g. "3 open errands"). */
