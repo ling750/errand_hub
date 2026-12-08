@@ -207,12 +207,6 @@ public class LoginView {
         password.setPromptText("6+ characters");
         password.getStyleClass().add("field");
 
-        // plain String[] backing arrays, selection stored in the field itself
-        final String[] pickedLocation = {null};
-        javafx.scene.control.MenuButton location = Picker.landmarkPicker("Choose landmark",
-                value -> pickedLocation[0] = value);
-        location.getStyleClass().add("field");
-
         Label error = new Label();
         error.getStyleClass().add("label-error");
         error.setManaged(false);
@@ -223,8 +217,7 @@ public class LoginView {
         submit.setOnAction(e -> {
             try {
                 User user = hub.register(userId.getText().trim(), name.getText().trim(),
-                        password.getText(), false,
-                        pickedLocation[0] == null ? "" : pickedLocation[0]);
+                        password.getText(), false);
                 app.showDashboard(user);
             } catch (InvalidInputException ex) {
                 error.setText(ex.getMessage());
@@ -250,7 +243,6 @@ public class LoginView {
                 fieldGroup("User ID", userId),
                 fieldGroup("Full name", name),
                 fieldGroup("Password", passwordWithToggle(password)),
-                fieldGroup("Base location", location),
                 error, buttonRow);
 
         root.getChildren().add(buildRow(buildHero(), card));

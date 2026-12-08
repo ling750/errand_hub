@@ -15,22 +15,18 @@ public abstract class User {
     protected String name;
     protected String password;
     protected String activeRole;      // ROLE_REQUESTER or ROLE_RUNNER
-    protected String baseLocation;    // campus landmark, used for matching proximity
 
     protected User(String userId, String name, String password, String activeRole) {
         this.userId = userId;
         this.name = name;
         this.password = password;
         this.activeRole = activeRole;
-        this.baseLocation = "";
     }
 
     public String getUserId() { return userId; }
     public String getName() { return name; }
     public String getActiveRole() { return activeRole; }
     public void setActiveRole(String role) { this.activeRole = role; }
-    public String getBaseLocation() { return baseLocation; }
-    public void setBaseLocation(String baseLocation) { this.baseLocation = baseLocation; }
 
     public boolean isRunnerRoleActive() {
         return ROLE_RUNNER.equals(activeRole);

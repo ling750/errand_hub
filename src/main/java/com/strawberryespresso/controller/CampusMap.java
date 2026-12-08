@@ -1,9 +1,17 @@
 package com.strawberryespresso.controller;
 
 /**
- * Campus location distance data for Smart Runner Matching.
- * Distances are walking times in minutes between campus landmarks
- * (rough estimates for MVP matching; not GPS/route optimisation).
+ * Campus location data for Smart Runner Matching and the location-based
+ * "Recommended errands". Every landmark position is derived from real
+ * coordinates (OpenStreetMap plus verified lookups), placed on a grid
+ * anchored at UM Central: 1 grid unit = 100 metres, +x = east,
+ * +y = north. Walking times = straight-line distance x 1.4 detour factor
+ * (calibrated against real campus routes, e.g. Main Library to FSKTM
+ * ~14 min, PJ Gate to KL Gate ~24 min) at 80 m/min (~4.8 km/h student
+ * pace), plus a 400 m gate detour when exactly one endpoint is outside
+ * the campus fence (KK9, KK13 sit on public roads in PJ). This fence
+ * crossing is the one shape of route a straight-line model cannot
+ * capture, so it is added explicitly.
  */
 
 import java.util.ArrayList;
@@ -68,31 +76,46 @@ public class CampusMap {
 
     private static final double[] X = {
         // Faculty (17)
-        1.5, 1.8, 2.5, 3.5, 3.0, 3.8, 4.2, 5.2, 5.8,
-        6.5, 7.8, 4.5, 5.0, 5.4, 8.5, 8.0, 6.2,
+        2.25, 3.56, 8.01, 8.25, 4.59, 14.24, 6.87, 7.06, 5.94,
+        9.75, 13.21, 5.14, 5.26, 4.04, 10.44, 3.79, 11.24,
 
         // Residential College (14)
-        4.8, 5.5, 3.2, 3.6, 6.8, 4.0, 4.2,
-        6.2, 9.2, 8.8, 6.6, 7.5, 5.2, 4.0,
+        12.32, 9.96, 2.08, 3.71, 12.79, 8.14, 3.60,
+        2.04, -2.11, 2.41, 13.76, 14.01, -9.28, 14.10,
 
         // Other (16)
-        6.0, 1.0, 4.5, 2.0, 3.5, 9.0, 5.5, 5.0,
-        2.5, 9.8, 8.3, 3.5, 6.3, 4.3, 0.8, 10.2
+        6.00, 8.25, 8.33, 9.93, 8.25, 8.25, 10.55, 5.99,
+        7.87, 16.00, 12.75, 10.30, 9.24, 2.85, 2.85, 16.19
     };
 
     private static final double[] Y = {
         // Faculty (17)
-        4.5, 3.8, 4.8, 3.5, 6.2, 6.8, 6.0, 5.2, 4.5,
-        3.5, 4.2, 1.0, 1.3, 1.6, 7.8, 7.2, 5.8,
+        11.33, 5.59, -1.44, 1.80, 3.17, 1.37, 1.57, 6.07, 4.96,
+        4.06, 12.97, -2.52, -6.47, -2.41, 16.95, 9.57, 4.65,
 
         // Residential College (14)
-        5.5, 6.2, 7.2, 7.6, 6.0, 2.2, 7.5,
-        6.8, 5.5, 6.2, 5.6, 6.5, 1.8, 7.0,
+        0.80, 0.17, 7.02, 7.78, 10.26, -2.27, 8.17,
+        13.60, 3.00, 13.41, 13.26, 9.08, 3.10, 9.50,
 
         // Other (16)
-        4.0, 2.0, 5.0, 5.5, 1.5, 3.0, 6.0, 4.8,
-        5.8, 6.8, 4.3, 5.0, 4.8, 0.8, 3.2, 6.5
+        4.00, 3.96, 3.26, 4.88, 3.96, 3.96, 5.17, 4.14,
+        4.96, -0.40, 13.90, 1.91, 5.64, -3.47, -2.07, 1.36
     };
+
+    // Real-world calibration of the grid so a GPS/IP position can be mapped
+    // onto it. ANCHOR_I is "UM Central" (grid 6.0, 4.0); 1 grid unit = 100 m.
+    // Longitude degrees are shorter than latitude degrees at this latitude,
+    // so the lon conversion scales by cos(latitude).
+    private static final int ANCHOR_I = 31;                 // "UM Central" index
+    private static final double ANCHOR_LAT = 3.12109;       // UM Central real latitude
+    private static final double ANCHOR_LON = 101.65363;     // UM Central real longitude
+    private static final double METRES_PER_UNIT = 100.0;    // grid unit size in metres
+    private static final double WALK_SPEED_M_PER_MIN = 80.0; // ~4.8 km/h student pace
+    private static final double WALK_DETOUR_FACTOR = 1.4;    // footpaths are not straight lines
+    private static final double FENCE_CROSS_PENALTY_M = 400.0; // gate detour for outside-fence colleges
+    private static final double LAT_M_PER_DEG = 110574.0;   // metres per latitude degree
+    private static final double LON_M_PER_DEG
+            = 111320.0 * Math.cos(Math.toRadians(ANCHOR_LAT)); // metres per longitude degree
 
     // Validate data consistency when the class is loaded.
     static {
@@ -153,9 +176,12 @@ public class CampusMap {
     }
 
     /**
-     * Estimate walking time between two landmarks.
-     * 1 grid unit = 5 minutes.
-     * Unknown locations return -1.
+     * Estimate walking time between two landmarks: straight-line distance
+     * x 1.4 detour factor (campus footpaths are not straight lines) at
+     * 80 m/min (~4.8 km/h), plus a 400 m gate detour when exactly one
+     * endpoint is a college outside the campus fence (KK9, KK13) - the
+     * walker must leave and re-enter through a gate. Calibrated against
+     * real campus routes. Unknown locations return -1.
      */
     public static double walkingMinutes(String from, String to) {
 
@@ -169,9 +195,73 @@ public class CampusMap {
         double dx = X[a] - X[b];
         double dy = Y[a] - Y[b];
 
-        double distance = Math.sqrt(dx * dx + dy * dy);
+        double straightMetres = Math.sqrt(dx * dx + dy * dy) * METRES_PER_UNIT;
+        double walkingMetres = straightMetres * WALK_DETOUR_FACTOR;
 
-        return Math.round(distance * 5.0 * 10.0) / 10.0;
+        boolean crossFence = isOutsideFence(a) ^ isOutsideFence(b);
+        if (crossFence) {
+            walkingMetres += FENCE_CROSS_PENALTY_M;
+        }
+
+        return Math.round(walkingMetres / WALK_SPEED_M_PER_MIN * 10.0) / 10.0;
+    }
+
+    /** KK9 and KK13 sit outside the campus fence, on public roads. */
+    private static boolean isOutsideFence(int index) {
+        String n = LANDMARKS[index];
+        return "KK9".equals(n) || "KK13".equals(n);
+    }
+
+    /**
+     * Nearest landmark to a real-world latitude/longitude, by straight-line
+     * distance on the calibrated grid. Used by LocationService to snap an
+     * IP-detected position onto the campus map. Returns "UM Central" for
+     * null/NaN coordinates (never crashes the caller).
+     */
+    public static String nearestLandmark(double lat, double lon) {
+        if (Double.isNaN(lat) || Double.isNaN(lon)) {
+            return LANDMARKS[ANCHOR_I];
+        }
+        double gx = toGridX(lat, lon);
+        double gy = toGridY(lat, lon);
+
+        int best = ANCHOR_I;
+        double bestDist = Double.MAX_VALUE;
+        for (int i = 0; i < LANDMARKS.length; i++) {
+            double dx = X[i] - gx;
+            double dy = Y[i] - gy;
+            double d = Math.sqrt(dx * dx + dy * dy);
+            if (d < bestDist) {
+                bestDist = d;
+                best = i;
+            }
+        }
+        return LANDMARKS[best];
+    }
+
+    /**
+     * Straight-line distance from the detected position to the centre of
+     * campus (UM Central), in metres. LocationService uses this to reject
+     * detections that are clearly off campus.
+     */
+    public static double metresFromCampusCentre(double lat, double lon) {
+        if (Double.isNaN(lat) || Double.isNaN(lon)) {
+            return Double.MAX_VALUE;
+        }
+        double dx = (X[ANCHOR_I] - toGridX(lat, lon)) * METRES_PER_UNIT;
+        double dy = (Y[ANCHOR_I] - toGridY(lat, lon)) * METRES_PER_UNIT;
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    // Grid position of a real-world coordinate, relative to the anchor.
+    private static double toGridX(double lat, double lon) {
+        double east = (lon - ANCHOR_LON) * LON_M_PER_DEG;
+        return X[ANCHOR_I] + east / METRES_PER_UNIT;
+    }
+
+    private static double toGridY(double lat, double lon) {
+        double north = (lat - ANCHOR_LAT) * LAT_M_PER_DEG;
+        return Y[ANCHOR_I] + north / METRES_PER_UNIT;
     }
 
     // Find landmark index.

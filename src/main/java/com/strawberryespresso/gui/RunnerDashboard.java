@@ -267,42 +267,72 @@ public class RunnerDashboard {
 
     /**
      * "Recommended errands": ranks the open errands for this runner by the
-     * deterministic Smart Matching score (AI rewrites the explanations).
-     * Runs in a background Task because the AI HTTP call can take seconds.
+     * deterministic Smart Matching score from the runner's DETECTED
+     * current location (AI rewrites the explanations). Runs in a
+     * background Task because the location + AI HTTP calls can take
+     * seconds.
      */
     private void runRecommendations() {
+        runRecommendations(null);
+    }
+
+    /** Same screen, but ranked from a landmark the runner picked manually. */
+    private void runRecommendations(String originOverride) {
         if (runningTask != null && runningTask.isRunning()) {
             return;
         }
         content.getChildren().clear();
         content.getChildren().add(screenHeader("Recommended errands", "AI smart matching"));
-        Label working = new Label("Ranking errands for you...");
+        Label working = new Label(originOverride == null
+                ? "Detecting your location, then ranking errands..."
+                : "Ranking errands from " + originOverride + "...");
         working.getStyleClass().add("label-muted");
         content.getChildren().add(working);
 
         String runnerId = user.getUserId();
+        final String override = originOverride;
         runningTask = new Task<>() {
             @Override
             protected Void call() {
                 MatchResult[] ranked;
                 try {
-                    ranked = hub.recommendErrands(runnerId);
-                } catch (BusinessRuleException ex) {
+                    ranked = (override == null)
+                            ? hub.recommendErrands(runnerId)
+                            : hub.recommendErrands(runnerId, override);
+                } catch (BusinessRuleException | InvalidInputException ex) {
                     ranked = new MatchResult[0];
+                    final MatchResult[] failureRanked = ranked;
+                    final String message = ex.getMessage();
+                    javafx.application.Platform.runLater(() -> renderRecommendations(failureRanked, message));
+                    return null;
                 }
                 final MatchResult[] finalRanked = ranked;
-                javafx.application.Platform.runLater(() -> renderRecommendations(finalRanked));
+                javafx.application.Platform.runLater(() -> renderRecommendations(finalRanked, null));
                 return null;
             }
         };
         new Thread(runningTask).start();
     }
 
-    /** Renders the ranked errand cards on the UI thread. */
-    private void renderRecommendations(MatchResult[] ranked) {
+    /**
+     * Renders the ranked errand cards plus the location row on the UI
+     * thread. errorMessage is non-null when the ranking itself failed;
+     * otherwise the row shows where the ranking started from (detected
+     * or manually chosen) with a picker to re-rank from another spot.
+     */
+    private void renderRecommendations(MatchResult[] ranked, String errorMessage) {
         content.getChildren().clear();
         content.getChildren().add(screenHeader("Recommended errands",
-                ranked.length + " matched for you"));
+                "top " + ranked.length + " matched for you"));
+        content.getChildren().add(locationRow(errorMessage));
+
+        if (errorMessage != null) {
+            Label error = new Label(errorMessage);
+            error.getStyleClass().add("label-error");
+            error.setWrapText(true);
+            content.getChildren().add(error);
+            return;
+        }
         if (ranked.length == 0) {
             content.getChildren().add(emptyState("No recommendations right now",
                     "No open errands match at the moment. "
@@ -312,6 +342,39 @@ public class RunnerDashboard {
         for (int i = 0; i < ranked.length; i++) {
             content.getChildren().add(recommendRow(ranked[i], i + 1));
         }
+    }
+
+    /**
+     * Location row: "Ranked from X" + the detection note (or an error),
+     * with a picker to re-rank from another landmark. Choosing
+     * "Detected automatically" goes back to auto-detection.
+     */
+    private HBox locationRow(String errorMessage) {
+        HBox row = new HBox(8);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+        String origin = hub.getLastOrigin();
+        String note = hub.getLastOriginNote();
+        Label from = new Label("Ranked from " + (origin.isEmpty() ? "-" : origin));
+        from.getStyleClass().add("label-rowhead");
+        Label noteLabel = new Label(errorMessage != null
+                ? errorMessage
+                : (note.isEmpty() ? "" : note));
+        noteLabel.getStyleClass().add("label-muted");
+        noteLabel.setWrapText(true);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        javafx.scene.control.MenuButton picker =
+                Picker.landmarkPickerWithClear("Detected automatically",
+                        choice -> runRecommendations(choice));
+        picker.getStyleClass().add("button-quiet");
+        picker.setAccessibleText("Rank errands from a different campus location");
+
+        if (runningTask != null && runningTask.isRunning()) {
+            picker.setDisable(true);
+        }
+        row.getChildren().addAll(from, noteLabel, spacer, picker);
+        return row;
     }
 
     /** One recommended errand as a card: rank + score head, explanation, Accept. */

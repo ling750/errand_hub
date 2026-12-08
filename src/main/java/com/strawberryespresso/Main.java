@@ -48,10 +48,10 @@ public class Main {
             return; // data/ already loaded from a previous run
         }
         try {
-            hub.register("huiling", "Yeoh Hui Ling", "pass123", false, "KTDI");
-            hub.register("yihan", "Leow Yi Han", "pass123", false, "DTC");
-            hub.register("elin", "Elin Lim", "pass123", true, "UM Post Office");
-            hub.register("xinjun", "Cheng Xin Jun", "pass123", true, "Perdanasiswa");
+            hub.register("huiling", "Yeoh Hui Ling", "pass123", false);
+            hub.register("yihan", "Leow Yi Han", "pass123", false);
+            hub.register("elin", "Elin Lim", "pass123", true);
+            hub.register("xinjun", "Cheng Xin Jun", "pass123", true);
             // huiling's errands: the planner/matching demo material
             hub.createErrand("huiling", "Parcel pickup",
                     "Collect parcel from UM post office", "UM Post Office", "KTDI",

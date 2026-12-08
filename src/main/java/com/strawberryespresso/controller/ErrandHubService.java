@@ -33,6 +33,9 @@ public class ErrandHubService {
     private final MatchingService matching;
     private final AIHelper ai;           // null when AI is unavailable (fallback mode)
     private final PlannerService planner;
+    private final LocationService location;   // runner current-location detection
+    private String lastOrigin = "";          // origin of the last recommendation
+    private String lastOriginNote = "";       // detection note for the last recommendation
 
     public ErrandHubService() {
         users = new UserController();
@@ -41,7 +44,7 @@ public class ErrandHubService {
         payments = new PaymentController();
         messages = new MessageController();
         saved = new SavedController();
-        matching = new MatchingService(users, errands, ratings);
+        matching = new MatchingService(errands, ratings);
 
         AIHelper helper = null;
         try {
@@ -51,6 +54,7 @@ public class ErrandHubService {
         }
         ai = helper;
         planner = ai == null ? null : new PlannerService(ai, errands);
+        location = new LocationService();
     }
 
     /** True when the AI service is configured; false = fallback mode. */
@@ -60,25 +64,33 @@ public class ErrandHubService {
 
     // ---- step 0: account management ----
 
-    public User register(String userId, String name, String password,
-                         boolean asRunner, String baseLocation) throws InvalidInputException {
+    /**
+     * Registers a new account. No location is stored: the runner's current
+     * position is detected at recommendation time instead (see
+     * recommendErrands), so a fixed registration location is not needed.
+     */
+    public User register(String userId, String name, String password, boolean asRunner)
+            throws InvalidInputException {
         Validator.requireUserId(userId);
         Validator.requireText(name, "Name");
         Validator.requireText(password, "Password");
         if (password.length() < 6) {
             throw new InvalidInputException("Password must be at least 6 characters.");
         }
-        if (!CampusMap.isKnownLocation(baseLocation)) {
-            throw new InvalidInputException(
-                    "Base location must be one of: " + String.join(", ", CampusMap.getLandmarks()));
-        }
         if (!users.register(userId, name, password, asRunner)) {
             throw new InvalidInputException("User ID '" + userId + "' is already taken.");
         }
-        User u = users.findById(userId);
-        u.setBaseLocation(baseLocation);
-        users.save();
-        return u;
+        return users.findById(userId);
+    }
+
+    /**
+     * Compatibility overload for the older registration forms that still
+     * ask for a base location; the location argument is accepted and
+     * IGNORED (location now comes from detection, not registration).
+     */
+    public User register(String userId, String name, String password,
+                         boolean asRunner, String baseLocation) throws InvalidInputException {
+        return register(userId, name, password, asRunner);
     }
 
     public User login(String userId, String password) {
@@ -183,8 +195,10 @@ public class ErrandHubService {
 
     /**
      * "Recommended errands": deterministic weighted scores rank the open
-     * errands for one runner; when AI is available, AIHelper rewrites each
-     * explanation in friendlier language (score/rank are never AI's).
+     * errands for one runner FROM THE RUNNER'S DETECTED CURRENT LOCATION
+     * (IP geolocation snapped to the nearest campus landmark; UM Central
+     * fallback). When AI is available, AIHelper rewrites each explanation
+     * in friendlier language (score/rank are never AI's).
      */
     public MatchResult[] recommendErrands(String runnerId) throws BusinessRuleException {
         User runner = users.findById(runnerId);
@@ -193,25 +207,64 @@ public class ErrandHubService {
             throw new BusinessRuleException(
                     "You are currently in Requester mode. Switch to Runner role to get errand recommendations.");
         }
-        MatchResult[] ranked = matching.rankErrands((com.strawberryespresso.model.Runner) runner,
-                errands.findOpen());
+        LocationService.Detection d = location.detect();
+        return recommendFromOrigin((com.strawberryespresso.model.Runner) runner, d.landmark, d.note);
+    }
+
+    /**
+     * Same ranking, but from a landmark the runner picked manually
+     * (overrides auto-detection; skips the network call entirely).
+     */
+    public MatchResult[] recommendErrands(String runnerId, String originOverride)
+            throws BusinessRuleException, InvalidInputException {
+        User runner = users.findById(runnerId);
+        if (runner == null) throw new BusinessRuleException("Runner not found: " + runnerId);
+        if (!runner.isRunnerRoleActive()) {
+            throw new BusinessRuleException(
+                    "You are currently in Requester mode. Switch to Runner role to get errand recommendations.");
+        }
+        if (!CampusMap.isKnownLocation(originOverride)) {
+            throw new InvalidInputException(
+                    "Location must be one of: " + String.join(", ", CampusMap.getLandmarks()));
+        }
+        return recommendFromOrigin((com.strawberryespresso.model.Runner) runner,
+                originOverride, "Ranking from " + originOverride + " (chosen manually).");
+    }
+
+    private MatchResult[] recommendFromOrigin(com.strawberryespresso.model.Runner runner,
+                                              String origin, String note) {
+        lastOrigin = origin;
+        lastOriginNote = note;
+        MatchResult[] all = matching.rankErrands(runner, errands.findOpen(), origin);
+        // only the top 5 are shown (and sent to the AI rewrite) - keeps the
+        // prompt short and the list focused
+        int n = Math.min(5, all.length);
+        MatchResult[] ranked = new MatchResult[n];
+        for (int i = 0; i < n; i++) ranked[i] = all[i];
         if (ai != null && ranked.length > 0) {
-            rewriteErrandExplanations((com.strawberryespresso.model.Runner) runner, ranked);
+            rewriteErrandExplanations(runner, ranked, origin);
         }
         return ranked;
     }
 
+    /** Landmark the last recommendErrands() call was ranked from. */
+    public String getLastOrigin() { return lastOrigin; }
+
+    /** User-facing detection note from the last recommendErrands() call. */
+    public String getLastOriginNote() { return lastOriginNote; }
+
     /** Asks the LLM to rewrite the deterministic errand explanations; AI
      *  failure is non-fatal — the original explanations stay. */
-    private void rewriteErrandExplanations(com.strawberryespresso.model.Runner runner, MatchResult[] ranked) {
+    private void rewriteErrandExplanations(com.strawberryespresso.model.Runner runner,
+                                           MatchResult[] ranked, String origin) {
         StringBuilder facts = new StringBuilder();
         for (int i = 0; i < ranked.length; i++) {
             facts.append(i + 1).append(". ").append(ranked[i].getErrand().getErrandId())
                  .append(" (match score ").append(ranked[i].getScore())
                  .append("/100): ").append(ranked[i].getExplanation()).append('\n');
         }
-        String prompt = "A student runner (" + runner.getName() + ", based at "
-                + runner.getBaseLocation() + ") asked which campus errands to pick up. "
+        String prompt = "A student runner (" + runner.getName() + ", currently at "
+                + origin + ") asked which campus errands to pick up. "
                 + "Our system scored these open errands:\n" + facts
                 + "For each errand above, in the same order, reply with exactly one line: "
                 + "ErrandId: reason\n"

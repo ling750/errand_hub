@@ -91,8 +91,7 @@ public class ConsoleMenu {
             String password = in.nextLine().trim();
             System.out.println("Start as (1) Requester or (2) Runner?");
             boolean asRunner = readInt("Choose: ") == 2;
-            String baseLocation = pickLandmark("Your base location");
-            User user = hub.register(userId, name, password, asRunner, baseLocation);
+            User user = hub.register(userId, name, password, asRunner);
             currentUser = user;
             System.out.println("Registered and logged in. " + user.getDashboardSummary());
         } catch (InvalidInputException ex) {
@@ -224,6 +223,9 @@ public class ConsoleMenu {
     private void doRecommend() {
         try {
             MatchResult[] ranked = hub.recommendErrands(currentUser.getUserId());
+            System.out.println(hub.getLastOriginNote()
+                    + " Ranked from " + hub.getLastOrigin() + ". Top "
+                    + ranked.length + " recommendations:");
             if (ranked.length == 0) {
                 System.out.println("No open errands match right now.");
                 return;
