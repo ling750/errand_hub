@@ -65,8 +65,8 @@ public class RunnerDashboard {
         addSidebarHeading(sidebar, "FIND WORK");
         activeItem = addItem(sidebar, "My jobs", this::showAssigned);
         addItem(sidebar, "Plan my day", this::runPlanner);
-        addItem(sidebar, "Recommended errands", this::runRecommendations);
         addItem(sidebar, "Browse open errands", this::showBrowse);
+        addItem(sidebar, "Recommended errands", this::runRecommendations);
         addSidebarHeading(sidebar, "ACCOUNT");
         addItem(sidebar, "Profile", this::showProfile);
         addItem(sidebar, "Switch to Requester", () -> switchRole());

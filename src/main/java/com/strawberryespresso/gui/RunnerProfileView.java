@@ -17,7 +17,7 @@ import java.util.function.BiConsumer;
 
 public class RunnerProfileView extends VBox {
 
-    private final Label pageTitle = new Label("Profile");
+    private final Label pageTitle = new Label("Runner Profile");
     private final ImageView avatarView = new ImageView();
     private final TextField nameField = new TextField();
     private final Label usernameLabel = new Label();
@@ -217,7 +217,7 @@ public class RunnerProfileView extends VBox {
     }
 
     public void configureAsRequester(double totalSpent, ObservableList<EarningRecord> records) {
-        pageTitle.setText("Profile");
+        pageTitle.setText("Requester Profile");
         firstStatTitle.setText("TOTAL SPENT");
         secondStatTitle.setText("POSTED ERRANDS");
         historyTitle.setText("Errand Payment History");
