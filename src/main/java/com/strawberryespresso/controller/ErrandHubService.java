@@ -34,8 +34,10 @@ public class ErrandHubService {
     private final AIHelper ai;           // null when AI is unavailable (fallback mode)
     private final PlannerService planner;
     private final LocationService location;   // runner current-location detection
+    private final RouteService routes;        // measured travel times + travel modes
     private String lastOrigin = "";          // origin of the last recommendation
     private String lastOriginNote = "";       // detection note for the last recommendation
+    private String travelMode = RouteService.MODE_WALK; // ranking/planning travel mode
 
     public ErrandHubService() {
         users = new UserController();
@@ -44,7 +46,8 @@ public class ErrandHubService {
         payments = new PaymentController();
         messages = new MessageController();
         saved = new SavedController();
-        matching = new MatchingService(errands, ratings);
+        routes = new RouteService();
+        matching = new MatchingService(errands, ratings, routes);
 
         AIHelper helper = null;
         try {
@@ -53,7 +56,7 @@ public class ErrandHubService {
             System.out.println("[AI] " + e.getMessage());
         }
         ai = helper;
-        planner = ai == null ? null : new PlannerService(ai, errands);
+        planner = ai == null ? null : new PlannerService(ai, errands, routes);
         location = new LocationService();
     }
 
@@ -117,27 +120,13 @@ public class ErrandHubService {
     // ---- steps 1-2: create errand, then AI planner ----
 
     /**
-     * Intelligent Errand Planner: builds an AI-suggested order for the
-     * requester's open errands, then cross-checks it deterministically
-     * (deadlines + CampusMap walking times) before returning it. Always
-     * returns a usable schedule; in AI fallback mode the order is
-     * deadline-first and the schedule is flagged as fallback.
-     */
-    public PlannerSchedule planMyErrands(String requesterId) {
-        Errand[] open = myOpenErrandsInternal(requesterId);
-        if (ai == null) {
-            PlannerSchedule fallback = new PlannerService(null, errands).planErrands(open);
-            return new PlannerSchedule(fallback.getOrderedErrandIds(),
-                    fallback.getEstimatedHours(), fallback.getConflictFlags(),
-                    fallback.getErrandCount(), fallback.getConflictCount(),
-                    "[Fallback mode] Ordered by deadline (AI unavailable).");
-        }
-        return planner.planErrands(open);
-    }
-
-    /**
-     * Runner-side planner: organises the runner's accepted jobs (Accepted,
-     * Confirmed or In Progress - not yet Completed) into a sensible route.
+     * Runner-side planner ("Plan my day"): organises the runner's ACCEPTED
+     * jobs into a sensible route starting from the runner's DETECTED
+     * current location (IP geolocation; UM Central fallback - the origin +
+     * note are on the schedule), using the currently selected travel mode.
+     * AI suggests the order; the backend cross-checks deadlines and travel
+     * times deterministically. Returns a usable schedule even when AI is
+     * offline (deadline-first order, flagged via isAiUsed()).
      */
     public PlannerSchedule planMyRunJobs(String runnerId) {
         Errand[] mine = errands.findByRunner(runnerId);
@@ -152,14 +141,11 @@ public class ErrandHubService {
         for (int i = 0; i < mine.length; i++) {
             if (Errand.STATUS_ACCEPTED.equals(mine[i].getStatus())) active[k++] = mine[i];
         }
-        if (ai == null) {
-            PlannerSchedule fallback = new PlannerService(null, errands).planErrands(active);
-            return new PlannerSchedule(fallback.getOrderedErrandIds(),
-                    fallback.getEstimatedHours(), fallback.getConflictFlags(),
-                    fallback.getErrandCount(), fallback.getConflictCount(),
-                    "[Fallback mode] Ordered by deadline (AI unavailable).");
-        }
-        return planner.planRunJobs(active);
+
+        LocationService.Detection d = location.detect();
+        PlannerService service = planner != null
+                ? planner : new PlannerService(null, errands, routes);
+        return service.planRunJobs(active, d.landmark, d.note, travelMode);
     }
 
     public Errand createErrand(String requesterId, String category, String description,
@@ -209,8 +195,9 @@ public class ErrandHubService {
      * "Recommended errands": deterministic weighted scores rank the open
      * errands for one runner FROM THE RUNNER'S DETECTED CURRENT LOCATION
      * (IP geolocation snapped to the nearest campus landmark; UM Central
-     * fallback). When AI is available, AIHelper rewrites each explanation
-     * in friendlier language (score/rank are never AI's).
+     * fallback), using the currently selected travel mode. When AI is
+     * available, AIHelper rewrites each explanation in friendlier language
+     * (score/rank are never AI's).
      */
     public MatchResult[] recommendErrands(String runnerId) throws BusinessRuleException {
         User runner = users.findById(runnerId);
@@ -247,7 +234,7 @@ public class ErrandHubService {
                                               String origin, String note) {
         lastOrigin = origin;
         lastOriginNote = note;
-        MatchResult[] all = matching.rankErrands(runner, errands.findOpen(), origin);
+        MatchResult[] all = matching.rankErrands(runner, errands.findOpen(), origin, travelMode);
         // only the top 5 are shown (and sent to the AI rewrite) - keeps the
         // prompt short and the list focused
         int n = Math.min(5, all.length);
@@ -265,8 +252,35 @@ public class ErrandHubService {
     /** User-facing detection note from the last recommendErrands() call. */
     public String getLastOriginNote() { return lastOriginNote; }
 
-    /** Asks the LLM to rewrite the deterministic errand explanations; AI
-     *  failure is non-fatal — the original explanations stay. */
+    /** Travel mode used for the last recommendation / plan (Walking/Cycling/Driving). */
+    public String getTravelMode() { return travelMode; }
+
+    /** Travel modes the runner can choose between (for UI pickers). */
+    public String[] getTravelModes() { return RouteService.getModes(); }
+
+    /**
+     * Sets the travel mode used by recommendations and the planner; takes
+     * effect on the next call (the UI re-runs the ranking after switching).
+     * Unknown values are rejected.
+     */
+    public void setTravelMode(String mode) throws InvalidInputException {
+        if (!RouteService.isKnownMode(mode)) {
+            throw new InvalidInputException(
+                    "Travel mode must be one of: " + String.join(", ", RouteService.getModes()));
+        }
+        travelMode = RouteService.MODE_WALK.equalsIgnoreCase(mode) ? RouteService.MODE_WALK
+                : RouteService.MODE_BIKE.equalsIgnoreCase(mode) ? RouteService.MODE_BIKE
+                : RouteService.MODE_DRIVE;
+    }
+
+    /**
+     * Asks the LLM for a short friendly VERDICT for each ranked errand.
+     * The deterministic explanation (payment, to-pickup time, total
+     * completion time) is ALWAYS kept verbatim — the AI's verdict is
+     * prepended to it, so the required facts can never be lost and the
+     * AI adds only wording (scores/ranking/times never AI-decided).
+     * AI failure is non-fatal: the facts-only sentence stands alone.
+     */
     private void rewriteErrandExplanations(com.strawberryespresso.model.Runner runner,
                                            MatchResult[] ranked, String origin) {
         StringBuilder facts = new StringBuilder();
@@ -276,19 +290,24 @@ public class ErrandHubService {
                  .append("/100): ").append(ranked[i].getExplanation()).append('\n');
         }
         String prompt = "A student runner (" + runner.getName() + ", currently at "
-                + origin + ") asked which campus errands to pick up. "
-                + "Our system scored these open errands:\n" + facts
+                + origin + ", travelling by " + travelMode.toLowerCase()
+                + ") asked which campus errands to pick up.\n" + facts
                 + "For each errand above, in the same order, reply with exactly one line: "
-                + "ErrandId: reason\n"
-                + "where reason is one short friendly sentence explaining why this errand "
-                + "suits the runner (mention score, distance, payment or urgency). Output nothing else.";
+                + "ErrandId: verdict\n"
+                + "where verdict is a very short phrase (max 12 words) judging how good "
+                + "this errand is for the runner right now (e.g. \"great pick - close and "
+                + "pays well\", \"worth the trip for the payment\"). Do NOT restate the "
+                + "payment or times - the system sentence already shows them. "
+                + "Output nothing else.";
 
         try {
             String reply = ai.ask(prompt);
             for (int i = 0; i < ranked.length; i++) {
-                String reason = extractReasonFor(reply, ranked[i].getErrand().getErrandId());
-                if (reason != null && !reason.isEmpty()) {
-                    ranked[i].setExplanation(reason);
+                String verdict = extractReasonFor(reply, ranked[i].getErrand().getErrandId());
+                if (verdict != null && !verdict.isEmpty()) {
+                    String sentence = verdict.endsWith(".") || verdict.endsWith("!")
+                            ? verdict : verdict + ".";
+                    ranked[i].setExplanation(sentence + " " + ranked[i].getExplanation());
                 }
             }
         } catch (AIServiceException ex) {
@@ -299,40 +318,35 @@ public class ErrandHubService {
     /**
      * Tolerant extraction (String methods only): finds the subject's name
      * (errand id or runner name) in the reply and takes the text after the
-     * following colon, trimmed of JSON punctuation. Handles plain lines and
-     * JSON arrays of strings.
+     * following colon. Handles plain lines ("E001: great pick"), JSON
+     * arrays of strings, and JSON objects ("E001": "great pick") — for a
+     * JSON string value the quoted text is taken whole.
      */
     private String extractReasonFor(String reply, String subject) {
         int nameIdx = reply.indexOf(subject);
         if (nameIdx < 0) return null;
         int colon = reply.indexOf(':', nameIdx + subject.length());
         if (colon < 0) return null;
-        int end = colon + 1;
+        int start = colon + 1;
+        while (start < reply.length() && reply.charAt(start) == ' ') start++;
+        // JSON string value: take the quoted text whole
+        if (start < reply.length() && reply.charAt(start) == '"') {
+            int close = reply.indexOf('"', start + 1);
+            if (close < 0) return null;
+            return reply.substring(start + 1, close).trim();
+        }
+        int end = start;
         while (end < reply.length()) {
             char c = reply.charAt(end);
             if (c == '"' || c == '\n') break;
             end++;
         }
-        String reason = reply.substring(colon + 1, end).trim();
+        String reason = reply.substring(start, end).trim();
         // strip trailing JSON separators and quotes
         while (reason.length() > 0 && ",]\"".indexOf(reason.charAt(reason.length() - 1)) >= 0) {
             reason = reason.substring(0, reason.length() - 1).trim();
         }
         return reason;
-    }
-
-    private Errand[] myOpenErrandsInternal(String requesterId) {
-        Errand[] mine = errands.findByRequester(requesterId);
-        int n = 0;
-        for (int i = 0; i < mine.length; i++) {
-            if (Errand.STATUS_PENDING.equals(mine[i].getStatus())) n++;
-        }
-        Errand[] open = new Errand[n];
-        int k = 0;
-        for (int i = 0; i < mine.length; i++) {
-            if (Errand.STATUS_PENDING.equals(mine[i].getStatus())) open[k++] = mine[i];
-        }
-        return open;
     }
 
     // ---- step 5: runner accepts ----

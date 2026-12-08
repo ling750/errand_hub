@@ -5,3 +5,8 @@ MODEL=ilmu-mini-v3.3
 # detection (no API key needed). Any service replying with JSON fields
 # status/lat/lon/city works.
 # LOCATION_ENDPOINT=http://ip-api.com/json?fields=status,lat,lon,city
+# Optional: OSRM routing server used to measure real travel distances
+# between campus landmarks (no API key needed). Distances are cached in
+# data/walk_times.txt; if unreachable, a calibrated offline formula is
+# used instead.
+# ROUTE_ENDPOINT=http://router.project-osrm.org

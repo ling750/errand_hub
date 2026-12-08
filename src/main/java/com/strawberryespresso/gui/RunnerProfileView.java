@@ -60,8 +60,10 @@ public class RunnerProfileView extends VBox {
         VBox photoBox = new VBox(8);
         photoBox.setAlignment(Pos.CENTER);
 
-        avatarCircle.setFill(Color.web("#183a2d"));
-        initialsLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: white;");
+        // default (no photo): same light-teal circle + teal initials as the
+        // accepted-errand avatar in RequesterDashboard (.avatar-frame style)
+        avatarCircle.setFill(Color.web("#e7f6f3"));
+        initialsLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f766e;");
         avatarContainer.getChildren().addAll(avatarCircle, initialsLabel);
         avatarContainer.setPrefSize(80, 80);
         avatarContainer.setMaxSize(80, 80);
@@ -195,7 +197,7 @@ public class RunnerProfileView extends VBox {
         } catch (Exception ignored) {
         }
 
-        avatarCircle.setFill(Color.web("#183a2d"));
+        avatarCircle.setFill(Color.web("#e7f6f3"));
         initialsLabel.setText(extractInitials(fullName));
         initialsLabel.setVisible(true);
     }

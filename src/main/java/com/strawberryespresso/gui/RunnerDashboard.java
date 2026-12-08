@@ -36,6 +36,7 @@ public class RunnerDashboard {
     private Label roleLabel;
     private Task<Void> runningTask; // only one AI call at a time
     private Button activeItem; // sidebar item of the current screen
+    private long screenToken; // bumped on screen switch; guards stale renders
 
     public RunnerDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
         this.app = app;
@@ -196,6 +197,27 @@ public class RunnerDashboard {
     }
 
     /**
+     * Travel-mode picker (Walking / Cycling / Driving): one shared control
+     * on the Recommended and Plan my day screens. Selecting a mode stores
+     * it in the facade and re-runs whatever screen is showing.
+     */
+    private javafx.scene.control.MenuButton modePicker(String currentMode,
+                                                       Runnable onModeChange) {
+        javafx.scene.control.MenuButton picker =
+                Picker.stringPicker(currentMode, hub.getTravelModes(), choice -> {
+                    try {
+                        hub.setTravelMode(choice);
+                    } catch (com.strawberryespresso.exception.InvalidInputException ex) {
+                        // modes come from the facade itself; not reachable
+                    }
+                    if (onModeChange != null) onModeChange.run();
+                });
+        picker.getStyleClass().add("button-quiet");
+        picker.setAccessibleText("Choose how you travel around campus");
+        return picker;
+    }
+
+    /**
      * Runner's route planner: organises accepted (not yet completed) jobs
      * into one sensible order. Runs in a background Task because the AI
      * HTTP call can take seconds; the deterministic fallback result shows
@@ -207,46 +229,76 @@ public class RunnerDashboard {
         }
         content.getChildren().clear();
         content.getChildren().add(screenHeader("Plan my day", "AI route order"));
-        Label working = new Label("Planning your route...");
+        Label working = new Label("Detecting your location and planning your route...");
         working.getStyleClass().add("label-muted");
         content.getChildren().add(working);
 
+        final long planToken = ++screenToken; // stale-render guard
         String runnerId = user.getUserId();
         runningTask = new Task<>() {
             @Override
             protected Void call() {
                 final PlannerSchedule plan = hub.planMyRunJobs(runnerId);
-                javafx.application.Platform.runLater(() -> renderPlan(plan));
+                javafx.application.Platform.runLater(() -> {
+                    if (planToken == screenToken) { // user still on this screen
+                        renderPlan(plan);
+                    }
+                });
                 return null;
             }
         };
+        runningTask.setOnFailed(ev -> javafx.application.Platform.runLater(() -> {
+            if (planToken == screenToken) {
+                renderPlanError(runningTask.getException());
+            }
+        }));
         new Thread(runningTask).start();
     }
 
-    /** Renders the cross-checked route on the UI thread. */
+    /** Renders the cross-checked route on the UI thread as instruction steps + action sections. */
     private void renderPlan(PlannerSchedule plan) {
         content.getChildren().clear();
-        content.getChildren().add(screenHeader("Plan my day", plan.getErrandCount() + " jobs"));
+        content.getChildren().add(screenHeader("Plan my day",
+                plan.getErrandCount() + " jobs · " + plan.getActionCount() + " actions · ~"
+                        + PlannerSchedule.durationText(totalPlanMinutes(plan))));
         if (plan.getErrandCount() == 0) {
             content.getChildren().add(emptyState("No active jobs to plan",
                     "Accept an errand first - browse open errands to pick one up."));
             return;
         }
-        if (plan.getAiSummary() == null) {
+
+        // where the plan starts from + travel mode + how the order was produced
+        HBox settings = new HBox(8);
+        settings.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        Label origin = new Label("Starting from " + plan.getOrigin()
+                + (plan.getOriginNote().isEmpty() ? "" : " - " + plan.getOriginNote()));
+        origin.setWrapText(true);
+        origin.getStyleClass().add("label-muted");
+        HBox.setHgrow(origin, javafx.scene.layout.Priority.ALWAYS);
+        settings.getChildren().addAll(origin, modePicker(hub.getTravelMode(), this::runPlanner));
+        content.getChildren().add(settings);
+
+        if (!plan.isAiUsed()) {
             content.getChildren().add(muted("AI offline - ordered by deadline (deterministic fallback)."));
-        } else {
-            Label summary = new Label("AI reasoning: " + plan.getAiSummary());
-            summary.setWrapText(true);
-            summary.setMaxWidth(736);
-            content.getChildren().add(summary);
         }
+
+        // the numbered instruction list (AI-worded when online, deterministic otherwise)
+        String[] instructions = plan.getInstructions();
+        for (int s = 0; s < instructions.length; s++) {
+            content.getChildren().add(planStep(s + 1, instructions[s]));
+        }
+
+        // errand cards grouped into action sections, with leg lines between
+        Errand[] myJobs = hub.myAssignedErrands(user.getUserId());
+        int[] assignment = plan.getActionAssignment();
         for (int i = 0; i < plan.getErrandCount(); i++) {
-            String conflict = i < plan.getConflictCount() ? plan.getConflictFlags()[i] : null;
-            Label row = new Label((i + 1) + ". " + plan.getOrderedErrandIds()[i]
-                    + "  (~" + durationText(plan.getEstimatedHours()[i]) + ")"
-                    + (conflict == null ? "" : "  [!] " + conflict));
-            row.getStyleClass().add(conflict == null ? "label" : "label-danger");
-            content.getChildren().add(row);
+            if (i == 0 || assignment[i] != assignment[i - 1]) {
+                content.getChildren().add(actionHeader(plan, i, assignment[i]));
+            }
+            content.getChildren().add(planRow(plan, i, myJobs));
+            if (i + 1 < plan.getErrandCount() && assignment[i + 1] != assignment[i]) {
+                content.getChildren().add(legLine(plan, i));
+            }
         }
         if (plan.getConflictCount() == 0) {
             Label ok = new Label("No deadline conflicts detected.");
@@ -255,15 +307,156 @@ public class RunnerDashboard {
         }
     }
 
-    /** Estimate as "1 h 15 min" / "45 min" (PlannerSchedule stores hours internally). */
-    private static String durationText(double hours) {
-        long totalMinutes = Math.round(hours * 60.0);
-        long h = totalMinutes / 60;
-        long m = totalMinutes % 60;
-        if (h == 0) {
-            return m + " min";
+    /** Sum of every errand's travel + task time (the "~total" chip). */
+    private double totalPlanMinutes(PlannerSchedule plan) {
+        double total = 0;
+        for (int i = 0; i < plan.getErrandCount(); i++) {
+            total += plan.getEstimatedMinutes()[i];
         }
-        return m == 0 ? h + " h" : h + " h " + m + " min";
+        return total;
+    }
+
+    /** One numbered instruction step: number circle + text. */
+    private HBox planStep(int number, String text) {
+        HBox step = new HBox(8);
+        step.getStyleClass().add("plan-step");
+        Label num = new Label(String.valueOf(number));
+        num.getStyleClass().add("plan-step-number");
+        Label body = new Label(text);
+        body.getStyleClass().add("plan-step-text");
+        body.setWrapText(true);
+        body.setMaxWidth(512);
+        HBox.setHgrow(body, javafx.scene.layout.Priority.ALWAYS);
+        step.getChildren().addAll(num, body);
+        step.setAccessibleText("Step " + number + ": " + text);
+        return step;
+    }
+
+    /** Section header for one action: "Action 1 — KK5" + chip + finish time. */
+    private HBox actionHeader(PlannerSchedule plan, int firstRow, int action) {
+        Errand first = findById(hub.myAssignedErrands(user.getUserId()),
+                plan.getOrderedErrandIds()[firstRow]);
+
+        // count + total time of the errands in this action
+        int count = 0;
+        double minutes = 0;
+        double finish = 0;
+        for (int i = 0; i < plan.getErrandCount(); i++) {
+            if (plan.getActionAssignment()[i] == action) {
+                count++;
+                minutes += plan.getEstimatedMinutes()[i];
+                finish = Math.max(finish, plan.getFinishMinutes()[i]);
+            }
+        }
+
+        HBox head = new HBox(8);
+        head.getStyleClass().add("plan-action-header");
+        head.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
+        String stop = first == null ? "stop" : first.getPickupLocation();
+        Label title = new Label("Action " + (action + 1) + " — " + stop);
+        title.getStyleClass().add("label-rowhead");
+        Label chip = new Label(count + (count == 1 ? " errand · " : " errands · ")
+                + "~" + PlannerSchedule.durationText(minutes));
+        chip.getStyleClass().add("label-count");
+        Label done = new Label("done by ~" + PlannerSchedule.clockText(finish));
+        done.getStyleClass().add("label-muted");
+        head.getChildren().addAll(title, chip, done);
+        return head;
+    }
+
+    /** Travel leg between two actions: arrow + muted "4 min cycle to Main Library". */
+    private HBox legLine(PlannerSchedule plan, int fromRow) {
+        HBox leg = new HBox(8);
+        leg.getStyleClass().add("plan-leg");
+        leg.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        Region arrow = new Region();
+        arrow.getStyleClass().add("route-arrow");
+        Errand next = findById(hub.myAssignedErrands(user.getUserId()),
+                plan.getOrderedErrandIds()[fromRow + 1]);
+        String legText = "~" + PlannerSchedule.durationText(plan.getTravelLegMinutes()[fromRow + 1])
+                + " " + hub.getTravelMode().toLowerCase() + " to "
+                + (next == null ? "next pickup" : next.getPickupLocation());
+        Label text = new Label(legText);
+        text.getStyleClass().add("label-muted");
+        leg.getChildren().addAll(arrow, text);
+        return leg;
+    }
+
+    /** Background failure (never leave the "Planning..." line up forever). */
+    private void renderPlanError(Throwable t) {
+        content.getChildren().clear();
+        content.getChildren().add(screenHeader("Plan my day", "error"));
+        content.getChildren().add(muted(t == null
+                ? "Planning failed." : "Planning failed: " + t.getMessage()));
+    }
+
+    /**
+     * One planned job as a card: rank + id + estimate head, description,
+     * route/deadline meta, and the conflict warning INSIDE the affected
+     * card (conflictFlags is parallel to the order, so it lands on the
+     * right row).
+     */
+    private VBox planRow(PlannerSchedule plan, int i, Errand[] myJobs) {
+        String errandId = plan.getOrderedErrandIds()[i];
+        Errand e = findById(myJobs, errandId);
+        VBox row = new VBox(8);
+        row.getStyleClass().add("card");
+
+        HBox head = new HBox(8);
+        Label rank = new Label("#" + (i + 1) + " " + errandId);
+        rank.getStyleClass().add("label-rowhead");
+        Region gap = new Region();
+        HBox.setHgrow(gap, javafx.scene.layout.Priority.ALWAYS);
+        Label estimate = new Label("~" + PlannerSchedule.durationText(plan.getEstimatedMinutes()[i]));
+        estimate.getStyleClass().add("label-price");
+
+        if (e != null) {
+            Label chip = new Label(e.getCategory());
+            chip.getStyleClass().add("chip-category");
+            head.getChildren().addAll(rank, chip, urgentBadge(e), gap, estimate);
+        } else {
+            head.getChildren().addAll(rank, gap, estimate);
+        }
+
+        row.getChildren().add(head);
+
+        if (e != null) {
+            Label desc = new Label(e.getCategory() + " - " + e.getDescription());
+            desc.getStyleClass().add("errand-desc");
+            desc.setWrapText(true);
+            desc.setMaxWidth(512);
+            row.getChildren().add(desc);
+
+            HBox meta = new HBox(16);
+            meta.getChildren().add(routeItem(e.getPickupLocation(), e.getDropoffLocation()));
+            meta.getChildren().add(metaItem(e.getDeadline(), "meta-dot-peach"));
+            row.getChildren().add(meta);
+        }
+
+        String conflict = plan.getConflictFlags()[i];
+        if (conflict != null) {
+            Label warn = new Label("[!] " + conflict);
+            warn.getStyleClass().add("label-danger");
+            warn.setWrapText(true);
+            warn.setMaxWidth(512);
+            row.getChildren().add(warn);
+        }
+
+        row.setAccessibleText("Job " + (i + 1) + " of " + plan.getErrandCount()
+                + ": " + errandId + ", about "
+                + PlannerSchedule.durationText(plan.getEstimatedMinutes()[i])
+                + (conflict == null ? "" : ", conflict: " + conflict)
+                + (e == null ? "" : ", deadline " + e.getDeadline()));
+        return row;
+    }
+
+    /** Looks up an errand by id within one of the runner's own lists. */
+    private Errand findById(Errand[] list, String errandId) {
+        if (list == null) return null;
+        for (int i = 0; i < list.length; i++) {
+            if (list[i].getErrandId().equals(errandId)) return list[i];
+        }
+        return null;
     }
 
     /**
@@ -347,32 +540,42 @@ public class RunnerDashboard {
 
     /**
      * Location row: "Ranked from X" + the detection note (or an error),
-     * with a picker to re-rank from another landmark. Choosing
-     * "Detected automatically" goes back to auto-detection.
+     * with a second row below holding the override landmark picker and
+     * the travel-mode picker (HL: controls on their own row).
      */
-    private HBox locationRow(String errorMessage) {
+    private VBox locationRow(String errorMessage) {
         HBox row = new HBox(8);
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
         String origin = hub.getLastOrigin();
         String note = hub.getLastOriginNote();
-        Label from = new Label("Ranked from " + (origin.isEmpty() ? "-" : origin));
+        Label from = new Label("Ranked from " + (origin.isEmpty() ? "-" : origin)
+                + " by " + hub.getTravelMode().toLowerCase());
         from.getStyleClass().add("label-rowhead");
         Label noteLabel = new Label(errorMessage != null
                 ? errorMessage
                 : (note.isEmpty() ? "" : note));
         noteLabel.getStyleClass().add("label-muted");
         noteLabel.setWrapText(true);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        javafx.scene.control.MenuButton picker =
-                Picker.landmarkPickerWithClear("Detected automatically",
-                        choice -> runRecommendations(choice));
-        picker.getStyleClass().add("button-quiet");
-        picker.setAccessibleText("Rank errands from a different campus location");
+        row.getChildren().addAll(from, noteLabel);
 
-        row.getChildren().addAll(from, noteLabel, spacer, picker);
-        return row;
+        VBox box = new VBox(8);
+        box.getChildren().add(row);
+
+        if (errorMessage == null) {
+            HBox controls = new HBox(8);
+            controls.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            javafx.scene.control.MenuButton picker =
+                    Picker.landmarkPickerWithClear("Detected automatically",
+                            choice -> runRecommendations(choice));
+            picker.getStyleClass().add("button-quiet");
+            picker.setAccessibleText("Rank errands from a different campus location");
+            javafx.scene.control.MenuButton modes =
+                    modePicker(hub.getTravelMode(), () -> runRecommendations(null));
+            controls.getChildren().addAll(picker, modes);
+            box.getChildren().add(controls);
+        }
+        return box;
     }
 
     /** One recommended errand as a card: rank + score head, explanation, Accept. */

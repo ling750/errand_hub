@@ -69,8 +69,23 @@ Note: legacy lines with a 7th `baseLocation` field are tolerated on load (extra 
 | amount | RM, agreed directly between the two (simulated) |
 | status | `Unpaid` / `Paid` |
 
+## data/walk_times.txt — one line per cached measured route
+
+Real routed distances between campus landmarks, measured once with the
+OSRM routing server (OpenStreetMap data) and cached so the network is
+never asked twice. The travel mode (Walking / Cycling / Driving) applies
+its own speed to the cached metres at ranking time. When the router is
+unreachable, a calibrated straight-line formula is used instead and
+nothing is written to this file.
+
+| Field | Meaning |
+|---|---|
+| from | origin landmark name |
+| to | destination landmark name |
+| metres | measured route distance, e.g. `1023.7` |
+
 ## Other files
 
-- **config.txt** — `API_KEY=...` and `API_ENDPOINT=...` (gitignored; real key never committed; evaluators copy `config.example.txt`).
+- **config.txt** — `API_KEY=...`, `API_ENDPOINT=...`, `MODEL=...`, plus optional `LOCATION_ENDPOINT=` (IP geolocation) and `ROUTE_ENDPOINT=` (OSRM routing server) overrides (gitignored; real key never committed; evaluators copy `config.example.txt`).
 - **ai_log.txt** — timestamped log of every AI prompt and reply shown to a user (appended, never cleared).
 - **reports/report_<userId>.txt** — generated runner earnings reports.

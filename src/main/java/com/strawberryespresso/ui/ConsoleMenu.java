@@ -182,49 +182,83 @@ public class ConsoleMenu {
         }
     }
 
+    /** Shared prompt: how the runner travels around campus (1-3, Enter = keep). */
+    private void promptTravelMode() {
+        String[] modes = hub.getTravelModes();
+        System.out.println("Travel mode (affects travel times, scores and plans):");
+        for (int i = 0; i < modes.length; i++) {
+            System.out.println("  " + (i + 1) + ". " + modes[i]
+                    + (modes[i].equals(hub.getTravelMode()) ? "  (current)" : ""));
+        }
+        System.out.print("Choice (Enter keeps current): ");
+        String choice = in.nextLine().trim();
+        if (choice.isEmpty()) return;
+        try {
+            int idx = Integer.parseInt(choice);
+            if (idx >= 1 && idx <= modes.length) {
+                hub.setTravelMode(modes[idx - 1]);
+                System.out.println("Travel mode: " + hub.getTravelMode());
+            } else {
+                System.out.println("Keeping " + hub.getTravelMode() + ".");
+            }
+        } catch (NumberFormatException | InvalidInputException ex) {
+            System.out.println("Keeping " + hub.getTravelMode() + ".");
+        }
+    }
+
     /** Runs the route planner on the runner's accepted (not yet completed) jobs. */
     private void doPlan() {
+        promptTravelMode();
         PlannerSchedule plan = hub.planMyRunJobs(currentUser.getUserId());
         if (plan.getErrandCount() == 0) {
             System.out.println("No active jobs to plan. Accept an errand first.");
             return;
         }
-        System.out.println("AI mode: " + (hub.isAiAvailable() ? "ONLINE" : "FALLBACK (ordered by deadline)"));
-        if (plan.getAiSummary() != null) {
-            System.out.println("AI reasoning: " + plan.getAiSummary());
+        System.out.println("Starting from " + plan.getOrigin()
+                + (plan.getOriginNote().isEmpty() ? "" : " - " + plan.getOriginNote())
+                + ", by " + hub.getTravelMode().toLowerCase());
+        System.out.println("AI mode: " + (plan.isAiUsed()
+                ? "ONLINE" : "FALLBACK (ordered by deadline)"));
+
+        System.out.println("Instructions:");
+        String[] instructions = plan.getInstructions();
+        for (int s = 0; s < instructions.length; s++) {
+            System.out.println("  " + (s + 1) + ". " + instructions[s]);
         }
-        System.out.println("Recommended order (cross-checked by backend):");
+
+        System.out.println("Plan detail (cross-checked by backend):");
+        int[] assignment = plan.getActionAssignment();
+        Errand[] myJobs = null;
         for (int i = 0; i < plan.getErrandCount(); i++) {
+            if (i == 0 || assignment[i] != assignment[i - 1]) {
+                System.out.println("  Action " + (assignment[i] + 1) + ":");
+            }
+            String conflict = plan.getConflictFlags()[i];
             System.out.println("    " + (i + 1) + ". " + plan.getOrderedErrandIds()[i]
-                    + "  (~" + minutesFor(plan.getEstimatedHours()[i]) + ")");
-        }
-        for (int i = 0; i < plan.getConflictCount(); i++) {
-            System.out.println("    [!] " + plan.getConflictFlags()[i]);
+                    + "  (~" + PlannerSchedule.durationText(plan.getEstimatedMinutes()[i])
+                    + ", done by ~" + PlannerSchedule.clockText(plan.getFinishMinutes()[i]) + ")"
+                    + (conflict == null ? "" : "\n    [!] " + conflict));
+            if (i + 1 < plan.getErrandCount() && assignment[i + 1] != assignment[i]) {
+                System.out.println("    -> ~" + PlannerSchedule.durationText(
+                        plan.getTravelLegMinutes()[i + 1]) + " "
+                        + hub.getTravelMode().toLowerCase() + " to next pickup");
+            }
         }
         if (plan.getConflictCount() == 0) {
             System.out.println("No deadline conflicts detected.");
         }
     }
 
-    /** Planner estimate as "1 h 15 min" / "45 min" (cross-check keeps hours internally). */
-    private static String minutesFor(double hours) {
-        long totalMinutes = Math.round(hours * 60.0);
-        long h = totalMinutes / 60;
-        long m = totalMinutes % 60;
-        if (h == 0) {
-            return m + " min";
-        }
-        return m == 0 ? h + " h" : h + " h " + m + " min";
-    }
-
     /** Shows ranked runners with score and explanation for one errand. */
     /** "Recommended errands": ranks open errands for the logged-in runner
      *  (deterministic score; AI rewrites the explanations). */
     private void doRecommend() {
+        promptTravelMode();
         try {
             MatchResult[] ranked = hub.recommendErrands(currentUser.getUserId());
             System.out.println(hub.getLastOriginNote()
-                    + " Ranked from " + hub.getLastOrigin() + ". Top "
+                    + " Ranked from " + hub.getLastOrigin() + " by "
+                    + hub.getTravelMode().toLowerCase() + ". Top "
                     + ranked.length + " recommendations:");
             if (ranked.length == 0) {
                 System.out.println("No open errands match right now.");

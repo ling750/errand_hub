@@ -240,6 +240,39 @@ public class CampusMap {
     }
 
     /**
+     * Real-world coordinate of a landmark (its calibrated grid position
+     * mapped back to latitude/longitude). RouteService uses these to query
+     * the routing API for measured distances. Null for an unknown name.
+     */
+    public static double[] landmarkLatLon(String name) {
+        int i = indexOf(name);
+        if (i < 0) return null;
+        double lat = ANCHOR_LAT + (Y[i] - Y[ANCHOR_I]) * METRES_PER_UNIT / LAT_M_PER_DEG;
+        double lon = ANCHOR_LON + (X[i] - X[ANCHOR_I]) * METRES_PER_UNIT / LON_M_PER_DEG;
+        return new double[]{lat, lon};
+    }
+
+    /**
+     * Straight-line distance between two landmarks in metres, including the
+     * 400 m fence-crossing penalty when exactly one endpoint is outside the
+     * campus fence. RouteService uses this as the offline estimate when the
+     * routing API is unreachable. -1 when either landmark is unknown.
+     */
+    public static double straightMetres(String from, String to) {
+        int a = indexOf(from);
+        int b = indexOf(to);
+        if (a < 0 || b < 0) return -1;
+
+        double dx = X[a] - X[b];
+        double dy = Y[a] - Y[b];
+        double metres = Math.sqrt(dx * dx + dy * dy) * METRES_PER_UNIT;
+        if (isOutsideFence(a) ^ isOutsideFence(b)) {
+            metres += FENCE_CROSS_PENALTY_M;
+        }
+        return metres;
+    }
+
+    /**
      * Straight-line distance from the detected position to the centre of
      * campus (UM Central), in metres. LocationService uses this to reject
      * detections that are clearly off campus.

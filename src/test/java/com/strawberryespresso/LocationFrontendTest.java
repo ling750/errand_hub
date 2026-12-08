@@ -14,6 +14,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
@@ -144,14 +145,14 @@ public class LocationFrontendTest extends Application {
      */
     private void awaitCondition(Scene scene, long timeoutMs,
                                 java.util.function.Predicate<Scene> condition,
-                                java.util.function.Consumer<HBox> onDone) {
+                                java.util.function.Consumer<javafx.scene.Parent> onDone) {
         final long deadline = System.currentTimeMillis() + timeoutMs;
         final javafx.animation.PauseTransition tick = new javafx.animation.PauseTransition(
                 javafx.util.Duration.millis(300));
         tick.setOnFinished(ev -> {
             if (condition.test(scene)) {
-                HBox row = findLocationRow(scene.getRoot());
-                onDone.accept(row != null ? row : new HBox()); // non-null = success
+                javafx.scene.Parent row = findLocationRow(scene.getRoot());
+                onDone.accept(row != null ? row : new VBox()); // non-null = success
             } else if (System.currentTimeMillis() >= deadline) {
                 onDone.accept(null);
             } else {
@@ -171,13 +172,21 @@ public class LocationFrontendTest extends Application {
         return countStyleClass(scene.getRoot(), "card") > 0;
     }
 
-    private HBox findLocationRow(Node node) {
+    /**
+     * Finds the whole location block: the "Ranked from" HBox plus the
+     * second row holding the override + travel-mode pickers (controls
+     * moved to their own row, 2026-12-09). Returns the row's parent
+     * (a VBox wrapping both rows) so the pickers are within reach.
+     */
+    private javafx.scene.Parent findLocationRow(Node node) {
         if (node instanceof HBox) {
             HBox box = (HBox) node;
-            if (nodeText(box).contains("Ranked from")) return box;
+            if (nodeText(box).contains("Ranked from")) {
+                return box.getParent();
+            }
         }
         for (Node child : childrenOf(node)) {
-            HBox found = findLocationRow(child);
+            javafx.scene.Parent found = findLocationRow(child);
             if (found != null) return found;
         }
         return null;

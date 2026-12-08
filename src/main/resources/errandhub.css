@@ -588,3 +588,35 @@
     -fx-font-weight: bold;
     -fx-font-size: 13px;
 }
+
+/* ---- Plan my day 2.0: numbered instruction steps + action sections ----
+   Step list = 24px numbered circles + ink text (8px rhythm); action
+   headers group the errand cards per stop; leg lines join sections. */
+.plan-step {
+    -fx-alignment: baseline-left;
+    -fx-max-width: 768px;
+}
+.plan-step-number {
+    -fx-min-width: 24px;
+    -fx-min-height: 24px;
+    -fx-max-width: 24px;
+    -fx-max-height: 24px;
+    -fx-alignment: center;
+    -fx-background-color: -hub-primary-tint;
+    -fx-text-fill: -hub-primary-deep;
+    -fx-background-radius: 12px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.plan-step-text {
+    -fx-text-fill: -hub-ink;
+    -fx-font-size: 13px;
+}
+.plan-action-header {
+    -fx-max-width: 768px;
+    -fx-padding: 8 0 0 0;
+}
+.plan-leg {
+    -fx-padding: 2 0 2 24;
+    -fx-max-width: 768px;
+}

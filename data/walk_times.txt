@@ -1,0 +1,57 @@
+UM Central|Faculty of Computer Science & Information Technology|1024.1
+KK1|KK2|341.96988171474976
+UM Central|Main Library|19.64993638666543
+Academy of Malay Studies|HIR Building|1036.0
+Academy of Malay Studies|KK3|415.7
+Academy of Malay Studies|KK4|178.0
+Academy of Malay Studies|DTC|1083.0
+Academy of Malay Studies|KK10|527.0
+Academy of Malay Studies|Faculty of Business & Economics|1666.9
+KK6|UM Arena|2954.8
+KK6|Main Library|1482.3
+Faculty of Pharmacy|Main Library|1925.7
+KK5|HIR Building|2318.4
+KK5|KK3|2830.4
+KK5|KK4|2685.2
+KK5|DTC|2365.4
+KK5|KK10|2102.5
+PJ Gate|HIR Building|1417.0
+PJ Gate|KK3|1692.6
+PJ Gate|KK4|1547.4
+PJ Gate|DTC|1464.0
+PJ Gate|KK10|2252.3
+KL Gate|HIR Building|1459.9
+KL Gate|KK3|1971.9
+KL Gate|KK4|1826.7
+KL Gate|DTC|1506.9
+KL Gate|KK10|2531.7
+KK3|HIR Building|1000.4
+KK3|KK4|185.8
+KK3|DTC|1047.4
+KK3|KK10|890.8
+Academy of Malay Studies|Varsity Mall|982.6
+Academy of Malay Studies|Faculty of Law|1949.4
+HIR Building|KK5|1179.2
+KK3|KK7|221.1
+KK4|UM Arena|2372.1
+DTC|KK9|3068.5
+KK10|Faculty of Law|2476.4
+KK4|KK12|2348.7
+Varsity Mall|KK8|1549.2
+Faculty of Law|UM Central|1240.3
+KK4|Faculty of Computer Science & Information Technology|438.5
+KK5|Varsity Mall|2265.1
+KK5|Faculty of Law|1100.0
+Academy of Malay Studies|UM Arena|2419.6
+Academy of Malay Studies|Main Library|866.6
+Faculty of Business & Economics|UM Arena|2033.8
+Faculty of Business & Economics|Main Library|451.2
+UM Arena|Main Library|2841.5
+Faculty of Pharmacy|Faculty of Business & Economics|2042.2
+Main Library|Faculty of Pharmacy|2557.2
+Faculty of Business & Economics|KK6|2198.1
+UM Arena|KK6|2346.3
+Main Library|KK5|1468.2
+KK5|Main Library|2360.1
+KK5|KK1|1302.6
+Faculty of Pharmacy|UM Arena|3398.1
