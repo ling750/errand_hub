@@ -1,3 +1,7 @@
 API_KEY=YOUR_API_KEY_HERE
 API_ENDPOINT=https://api.ilmu.ai/v1/chat/completions
 MODEL=ilmu-mini-v3.3
+# Optional: public IP geolocation endpoint used for runner location
+# detection (no API key needed). Any service replying with JSON fields
+# status/lat/lon/city works.
+# LOCATION_ENDPOINT=http://ip-api.com/json?fields=status,lat,lon,city

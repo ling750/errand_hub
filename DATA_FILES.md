@@ -12,9 +12,10 @@ All data is stored in plain text files using `|` as field separator (any `|` ins
 | userType | `RQ` = Requester object, `RN` = Runner object |
 | activeRole | `REQUESTER` or `RUNNER` — which dashboard is active (role switching) |
 | available | `1`/`0`, only meaningful when userType is `RN` |
-| baseLocation | campus landmark used for matching proximity |
 
-Example: `elin|Elin Lim|pass123|RN|RUNNER|1|UM Post Office`
+Example: `elin|Elin Lim|pass123|RN|RUNNER|1`
+
+Note: legacy lines with a 7th `baseLocation` field are tolerated on load (extra field ignored) and rewritten in the 6-field format on the next save. Runners no longer have a stored location — their current position is detected via IP geolocation at recommendation time (see LocationService).
 
 ## data/errands.txt — one line per errand
 

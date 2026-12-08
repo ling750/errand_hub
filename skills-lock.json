@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "superdesign": {
+      "commit": "f9f05cd988c247dce6c072eaf9ac6b162f2ffc4b",
+      "computedHash": "1bbfd4289a83e3d866f39ce3e76b852db1ea57fa953f23e8e904cdfd1164d4d5",
+      "skillPath": "skills/superdesign/SKILL.md",
+      "source": "superdesigndev/superdesign-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

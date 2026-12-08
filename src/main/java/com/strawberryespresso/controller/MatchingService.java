@@ -9,12 +9,10 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Smart Matching - deterministic weighted scoring (NO LLM here).
- * "Recommended errands" (runner view) ranks open errands for one runner:
+ * "Recommended errands" (runner view) ranks open errands for one runner
+ * from a given origin landmark (the runner's detected current location):
  *   proximity 25, workload fit 20, payment 20, urgency 15,
  *   deadline feasibility 10, requester rating 10.
- * The legacy runner-for-errand ranking (workload 20, proximity 25,
- * urgency 10, deadline fit 10, rating 10) is kept for the
- * report's UML history but no longer surfaced in the UI.
  * Explanations are plain language; ErrandHubService may then have
  * AIHelper rewrite them in friendlier language (scores and ranking are
  * never AI-decided).
@@ -24,32 +22,23 @@ public class MatchingService {
     // Category -> rough minutes to complete the job itself
     private static final double CATEGORY_MINUTES_DEFAULT = 15.0;
 
-    private final UserController users;
     private final ErrandController errands;
     private final RatingController ratings;
 
-    public MatchingService(UserController users, ErrandController errands, RatingController ratings) {
-        this.users = users;
+    public MatchingService(ErrandController errands, RatingController ratings) {
         this.errands = errands;
         this.ratings = ratings;
     }
 
     /**
-     * Ranks all runners (excluding the errand's requester) for the given
-     * errand.
-     */
-    public MatchResult[] rankRunners(Errand errand) {
-        return rankRunners(errand, users.getAllRunners());
-    }
-
-    /**
      * "Recommended errands": ranks OPEN errands for one runner (runner
-     * view). Excludes the runner's own posted errands and errands already
-     * saved as Accepted elsewhere; scores each open errand by proximity,
-     * workload fit, payment, urgency, deadline feasibility and requester
-     * rating. Returns plain-language explanations per errand.
+     * view) from the origin landmark - normally the runner's detected
+     * current location. Excludes the runner's own posted errands; scores
+     * each open errand by proximity, workload fit, payment, urgency,
+     * deadline feasibility and requester rating. Returns plain-language
+     * explanations per errand.
      */
-    public MatchResult[] rankErrands(Runner runner, Errand[] openErrands) {
+    public MatchResult[] rankErrands(Runner runner, Errand[] openErrands, String origin) {
         MatchResult[] temp = new MatchResult[openErrands.length];
         int n = 0;
 
@@ -61,8 +50,8 @@ public class MatchingService {
             if (e.getRequesterId().equals(runner.getUserId())) continue; // own errand
             if (!Errand.STATUS_PENDING.equals(e.getStatus())) continue;  // only open errands
 
-            // --- proximity: runner base to errand pickup ---
-            double walkMin = CampusMap.walkingMinutes(runner.getBaseLocation(), e.getPickupLocation());
+            // --- proximity: origin (detected location) to errand pickup ---
+            double walkMin = CampusMap.walkingMinutes(origin, e.getPickupLocation());
             double proximityScore;
             if (walkMin < 0) {
                 proximityScore = 12; // unknown location: neutral-ish
@@ -122,77 +111,6 @@ public class MatchingService {
             s += ", requester rated " + String.format("%.1f", requesterAvg) + "/5";
         }
         if (deadlineScore == 0) s += " (warning: may not be completable before the deadline)";
-        return s + ".";
-    }
-
-    /** Overload taking the runner list directly (avoids a controller dependency cycle). */
-    public MatchResult[] rankRunners(Errand errand, Runner[] runners) {
-        MatchResult[] temp = new MatchResult[runners.length];
-        int n = 0;
-
-        LocalDateTime deadline = parseDeadline(errand.getDeadline());
-        double minutesLeft = deadline == null ? 9999
-                : (deadline.toLocalTime().toSecondOfDay() / 60.0);
-
-        for (int i = 0; i < runners.length; i++) {
-            Runner r = runners[i];
-            if (r.getUserId().equals(errand.getRequesterId())) continue; // own errand
-
-            // --- workload ---
-            int activeJobs = errands.countActiveByRunner(r.getUserId());
-            double workloadScore = Math.max(0, 20 - activeJobs * 5); // 5 pts per active job
-
-            // --- proximity: runner base to errand pickup ---
-            double walkMin = CampusMap.walkingMinutes(r.getBaseLocation(), errand.getPickupLocation());
-            double proximityScore;
-            if (walkMin < 0) {
-                proximityScore = 12; // unknown location: neutral-ish
-            } else {
-                proximityScore = Math.max(0, 25 - walkMin * 1.2);
-            }
-
-            // --- urgency: minutes until deadline ---
-            double urgencyScore = minutesLeft > 240 ? 4 : 10;
-
-            // --- deadline compatibility: enough time to reach pickup? ---
-            double deadlineScore;
-            if (walkMin < 0) {
-                deadlineScore = 5;
-            } else if (minutesLeft - walkMin - CATEGORY_MINUTES_DEFAULT > 30) {
-                deadlineScore = 10;
-            } else if (minutesLeft - walkMin - CATEGORY_MINUTES_DEFAULT > 0) {
-                deadlineScore = 6;
-            } else {
-                deadlineScore = 0; // cannot make it in time
-            }
-
-            // --- rating history ---
-            double avg = ratings.averageStarsFor(r.getUserId());
-            double ratingScore = (avg == 0.0) ? 5 : avg * 2; // 10 for 5 stars, 5 neutral
-
-            double total = 25 + workloadScore + proximityScore + urgencyScore
-                    + deadlineScore + ratingScore;
-
-            String explanation = buildExplanation(r, activeJobs, walkMin, avg, deadlineScore);
-            temp[n++] = new MatchResult(r, Math.round(total * 10.0) / 10.0, explanation);
-        }
-
-        return sortByScore(trim(temp, n));
-    }
-
-    private String buildExplanation(Runner r, int activeJobs, double walkMin,
-                                    double avgStars, double deadlineScore) {
-        String s = r.getName() + ":"
-                + (activeJobs == 0 ? " no active jobs" : " " + activeJobs + " active job(s)");
-        if (walkMin >= 0) {
-            s += ", about " + walkMin + " min walk to pickup";
-        } else {
-            s += ", location not set";
-        }
-        if (avgStars > 0) {
-            s += ", rated " + String.format("%.1f", avgStars) + "/5";
-        }
-        if (deadlineScore == 0) s += " (warning: may not finish before deadline)";
         return s + ".";
     }
 

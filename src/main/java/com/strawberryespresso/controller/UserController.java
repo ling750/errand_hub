@@ -7,11 +7,14 @@ import com.strawberryespresso.model.User;
 
 /**
  * Manages users in plain arrays (no Collections). Persists to users.txt:
- * userId|name|password|userType|activeRole|available|baseLocation
+ * userId|name|password|userType|activeRole|available
  * userType: RQ (Requester) or RN (Runner) - the object type;
  * activeRole: which dashboard is active (role switching);
- * available: 1/0, only meaningful for runners;
- * baseLocation: campus landmark used for matching proximity.
+ * available: 1/0, only meaningful for runners.
+ * Legacy lines with a 7th baseLocation field are tolerated on load
+ * (extra field ignored); they are rewritten in the 6-field format on
+ * the next save. Runners no longer have a stored location - their
+ * current position is detected at recommendation time.
  */
 public class UserController {
 
@@ -81,18 +84,6 @@ public class UserController {
         User u = findById(userId);
         if (u != null && u.checkPassword(password)) return u;
         return null;
-    }
-
-    /** All runners, as a plain array (for matching). */
-    public Runner[] getAllRunners() {
-        Runner[] temp = new Runner[userCount];
-        int n = 0;
-        for (int i = 0; i < userCount; i++) {
-            if (users[i] instanceof Runner) temp[n++] = (Runner) users[i];
-        }
-        Runner[] result = new Runner[n];
-        for (int i = 0; i < n; i++) result[i] = temp[i];
-        return result;
     }
 
     public User[] getAll() {
