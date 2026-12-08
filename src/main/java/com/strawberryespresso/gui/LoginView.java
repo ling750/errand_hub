@@ -145,6 +145,21 @@ public class LoginView {
         userId.getStyleClass().add("field");
         PasswordField password = new PasswordField();
         password.getStyleClass().add("field");
+        TextField visiblePassword = new TextField();
+        visiblePassword.getStyleClass().add("field");
+        visiblePassword.textProperty().bindBidirectional(password.textProperty());
+        visiblePassword.setVisible(false);
+        visiblePassword.setManaged(false);
+
+        CheckBox showPassword = new CheckBox("Show password");
+        showPassword.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+            visiblePassword.setVisible(isSelected);
+            visiblePassword.setManaged(isSelected);
+            password.setVisible(!isSelected);
+            password.setManaged(!isSelected);
+        });
+
+        VBox passwordContainer = new VBox(6, password, visiblePassword, showPassword);
         HBox.setHgrow(userId, Priority.ALWAYS);
 
         Label error = new Label();
@@ -175,7 +190,7 @@ public class LoginView {
 
         card.getChildren().addAll(heading, sub,
                 fieldGroup("User ID", userId),
-                fieldGroup("Password", password),
+                fieldGroup("Password", passwordContainer),
                 error, buttonRow);
         return card;
     }
@@ -236,7 +251,7 @@ public class LoginView {
         card.getChildren().addAll(heading, sub,
                 fieldGroup("User ID", userId),
                 fieldGroup("Full name", name),
-                fieldGroup("Password", password),
+                fieldGroup("Password", passwordWithToggle(password)),
                 fieldGroup("Base location", location),
                 asRunner, error, buttonRow);
 
@@ -249,6 +264,23 @@ public class LoginView {
         row.setAlignment(Pos.CENTER);
         row.getChildren().addAll(hero, card);
         return row;
+    }
+    private VBox passwordWithToggle(PasswordField password) {
+        TextField visiblePassword = new TextField();
+        visiblePassword.getStyleClass().add("field");
+        visiblePassword.textProperty().bindBidirectional(password.textProperty());
+        visiblePassword.setVisible(false);
+        visiblePassword.setManaged(false);
+
+        CheckBox showPassword = new CheckBox("Show password");
+        showPassword.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+            visiblePassword.setVisible(isSelected);
+            visiblePassword.setManaged(isSelected);
+            password.setVisible(!isSelected);
+            password.setManaged(!isSelected);
+        });
+
+        return new VBox(6, password, visiblePassword, showPassword);
     }
 
     /** Label and field as one tight group (2px inside; the parent's gap separates groups). */
