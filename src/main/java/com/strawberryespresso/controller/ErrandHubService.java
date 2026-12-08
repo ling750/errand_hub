@@ -105,6 +105,10 @@ public class ErrandHubService {
         return users.findById(userId);
     }
 
+    public boolean updateProfile(String userId, String newName, String newPhotoPath) {
+        return users.updateProfile(userId, newName, newPhotoPath);
+    }
+   
     // ---- steps 1-2: create errand, then AI planner ----
 
     /**
@@ -444,6 +448,10 @@ public class ErrandHubService {
     public Errand[] myAssignedErrands(String runnerId) { return errands.findByRunner(runnerId); }
 
     public double myEarnings(String runnerId) { return payments.totalEarnedBy(runnerId); }
+    
+    public Payment getPaymentForErrand(String errandId) {
+        return payments.findByErrand(errandId);
+    }
 
     /** True when payment for this errand is already recorded (paid or unpaid). */
     public boolean isPaymentRecorded(String errandId) {
@@ -466,6 +474,19 @@ public class ErrandHubService {
         return ratings.findByErrand(errandId);
     }
 
+    public double getRunnerAverageRating(String runnerId) {
+        double sum = 0.0;
+        int count = 0;
+        for (Errand e : myAssignedErrands(runnerId)) {
+            Rating r = ratingFor(e.getErrandId());
+            if (r != null) {
+                sum += r.getStars(); // If Rating uses getScore() or getRating(), adjust here
+                count++;
+            }
+        }
+        return (count == 0) ? 0.0 : (sum / count);
+    }
+    
     // ---- smart search (runner browse filters) ----
 
     /**

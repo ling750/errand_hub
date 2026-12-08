@@ -33,6 +33,7 @@ public class RunnerDashboard {
     private final User user;
     private final BorderPane root = new BorderPane();
     private final VBox content = new VBox(12);
+    private Label roleLabel;
     private Task<Void> runningTask; // only one AI call at a time
     private Button activeItem; // sidebar item of the current screen
 
@@ -58,16 +59,16 @@ public class RunnerDashboard {
 
         Label brand = new Label("Errand Hub");
         brand.getStyleClass().add("sidebar-brand");
-        Label role = new Label(user.getName() + " - Runner");
-        role.getStyleClass().add("sidebar-role");
-        sidebar.getChildren().addAll(brand, role);
+        roleLabel = new Label(user.getName() + " - Runner");
+        roleLabel.getStyleClass().add("sidebar-role");
+        sidebar.getChildren().addAll(brand, roleLabel);
         addSidebarHeading(sidebar, "FIND WORK");
         activeItem = addItem(sidebar, "My jobs", this::showAssigned);
         addItem(sidebar, "Plan my day", this::runPlanner);
-        addItem(sidebar, "Recommended errands", this::runRecommendations);
         addItem(sidebar, "Browse open errands", this::showBrowse);
+        addItem(sidebar, "Recommended errands", this::runRecommendations);
         addSidebarHeading(sidebar, "ACCOUNT");
-        addItem(sidebar, "Earnings", this::showEarnings);
+        addItem(sidebar, "Profile", this::showProfile);
         addItem(sidebar, "Switch to Requester", () -> switchRole());
         sidebar.getChildren().add(new Region());
         VBox.setVgrow(sidebar.getChildren().get(sidebar.getChildren().size() - 1),
@@ -564,19 +565,42 @@ public class RunnerDashboard {
         pager.getChildren().addAll(prev, pageLabel, next);
         return pager;
     }
-
-    private void showEarnings() {
+    private void showProfile(){
         content.getChildren().clear();
-        double earnings = hub.myEarnings(user.getUserId());
-        content.getChildren().add(screenHeader("Earnings",
-                "RM " + String.format("%.2f", earnings) + " total"));
-        Label amount = new Label("Total earned: RM " + String.format("%.2f", earnings));
-        amount.getStyleClass().add("label-rowhead");
-        Label note = new Label("From completed and paid errands. A detailed report can be generated from the console menu (Runner > earnings report).");
-        note.getStyleClass().add("label-muted");
-        note.setWrapText(true);
-        note.setMaxWidth(736);
-        content.getChildren().addAll(amount, note);
+        double rating = hub.getRunnerAverageRating(user.getUserId());
+        RunnerProfileView profileView = new RunnerProfileView(
+                user.getUserId(),
+                user.getName(),
+                rating,
+                user.getPhotoPath()
+        );
+
+        profileView.setOnSaveProfile((newName, newPhotoPath) -> {
+            hub.updateProfile(user.getUserId(), newName, newPhotoPath);
+            roleLabel.setText(newName + " _ Runner");
+        });
+
+        javafx.collections.ObservableList<RunnerProfileView.EarningRecord> records =
+                javafx.collections.FXCollections.observableArrayList();
+        double totalEarnings = 0.0;
+
+        for (var e : hub.myAssignedErrands(user.getUserId())) {
+            if (hub.isPaymentMarkedPaid(e.getErrandId())) {
+                var p = hub.getPaymentForErrand(e.getErrandId());
+                double amount = (p != null) ? p.getAmount() : e.getPayment();
+                totalEarnings += amount;
+
+                records.add(new RunnerProfileView.EarningRecord(
+                        e.getErrandId(),
+                        e.getDescription(),
+                        e.getPickupLocation() + " -> " + e.getDropoffLocation(),
+                        amount
+                ));
+            }
+        }
+
+        profileView.updateEarnings(totalEarnings, records);
+        content.getChildren().add(profileView);
     }
 
     private void switchRole() {
@@ -587,7 +611,7 @@ public class RunnerDashboard {
             DialogUtil.showBusinessRule(ex);
         }
     }
-
+    
     // --- rows ---------------------------------------------------------------
 
     /** One of the runner's jobs as a card: id, badge, price, meta dots, action. */

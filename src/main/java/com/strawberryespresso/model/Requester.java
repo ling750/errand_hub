@@ -14,6 +14,9 @@ public class Requester extends User {
 
     @Override
     public User createSwappedRole() {
-        return new Runner(userId, name, password, ROLE_RUNNER);
+        Runner r = new Runner(userId, name, password, ROLE_RUNNER);
+        r.setBaseLocation(baseLocation);
+        r.setPhotoPath(this.getPhotoPath());
+        return r;
     }
 }
