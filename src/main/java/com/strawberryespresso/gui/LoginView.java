@@ -213,8 +213,6 @@ public class LoginView {
                 value -> pickedLocation[0] = value);
         location.getStyleClass().add("field");
 
-        CheckBox asRunner = new CheckBox("Start as Runner (unchecked = Requester)");
-
         Label error = new Label();
         error.getStyleClass().add("label-error");
         error.setManaged(false);
@@ -225,7 +223,7 @@ public class LoginView {
         submit.setOnAction(e -> {
             try {
                 User user = hub.register(userId.getText().trim(), name.getText().trim(),
-                        password.getText(), asRunner.isSelected(),
+                        password.getText(), false,
                         pickedLocation[0] == null ? "" : pickedLocation[0]);
                 app.showDashboard(user);
             } catch (InvalidInputException ex) {
@@ -242,7 +240,7 @@ public class LoginView {
 
         Label heading = new Label("Create your account");
         heading.getStyleClass().add("login-heading");
-        Label sub = new Label("Join Errand Hub as a requester or a runner.");
+        Label sub = new Label("Join Errand Hub - every account starts as a requester.");
         sub.getStyleClass().add("label-muted");
         VBox.setMargin(sub, new javafx.geometry.Insets(0, 0, 12, 0));
 
@@ -253,7 +251,7 @@ public class LoginView {
                 fieldGroup("Full name", name),
                 fieldGroup("Password", passwordWithToggle(password)),
                 fieldGroup("Base location", location),
-                asRunner, error, buttonRow);
+                error, buttonRow);
 
         root.getChildren().add(buildRow(buildHero(), card));
     }

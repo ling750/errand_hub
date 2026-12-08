@@ -95,6 +95,11 @@ public class ErrandHubApp extends Application {
         return currentUser;
     }
 
+    /** Main window; dialogs use it as owner so they stack above it. */
+    public Stage getStage() {
+        return stage;
+    }
+
     /**
      * Swaps the single scene's root. Because the Scene object itself is
      * never replaced, the Stage keeps its size and its maximized /

@@ -16,6 +16,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -28,12 +29,16 @@ public class ChatDialog {
     private final ErrandHubService hub;
     private final User user;
     private final Errand errand;
+    private final javafx.stage.Window owner;
     private final VBox messageList = new VBox(8);
 
-    public ChatDialog(ErrandHubService hub, User user, Errand errand) {
+    /** owner: the main window, so the dialog always stacks above it
+     *  (an ownerless dialog can appear behind a maximized window). */
+    public ChatDialog(ErrandHubService hub, User user, Errand errand, javafx.stage.Window owner) {
         this.hub = hub;
         this.user = user;
         this.errand = errand;
+        this.owner = owner;
     }
 
     /** Shows the dialog; Esc and Cancel close via the result-setting path. */
@@ -60,16 +65,22 @@ public class ChatDialog {
         error.setManaged(false);
         error.setAccessibleText("Chat error");
 
-        Button send = new Button("Send");
-        Button close = new Button("Close");
-        close.getStyleClass().add("button-quiet");
-        HBox buttons = new HBox(8);
-        buttons.getChildren().addAll(send, close);
-
-        box.getChildren().addAll(heading, scroll, input, error, buttons);
+        // send icon overlaid inside the field's right end (reference: a
+        // plain icon in the box, not a button) - a StackPane holds both
+        // the field and the icon, the icon is the click target
+        StackPane inputWithIcon = new StackPane();
+        javafx.scene.control.Button send = buildSendIcon();
+        StackPane.setAlignment(send, Pos.CENTER_RIGHT);
+        StackPane.setMargin(send, new javafx.geometry.Insets(0, 8, 0, 0));
+        inputWithIcon.getChildren().addAll(input, send);
+        inputWithIcon.getStyleClass().add("chat-input-holder");
+        box.getChildren().addAll(heading, scroll, inputWithIcon, error);
 
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Chat");
+        if (owner != null) {
+            dialog.initOwner(owner);
+        }
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
@@ -79,8 +90,12 @@ public class ChatDialog {
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
         dialog.setResult(null);
         Button hidden = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        // unmanaged as well as invisible: a merely invisible button keeps
+        // its layout slot, leaving dead space below the input row
         hidden.setVisible(false);
-        close.setOnAction(ev -> hidden.fire());
+        hidden.setManaged(false);
+        // Enter in the input sends (the icon button keeps its own path)
+        input.setOnAction(ev -> send.fire());
         send.setOnAction(ev -> {
             try {
                 hub.sendMessage(user.getUserId(), errand.getErrandId(), input.getText().trim());
@@ -95,6 +110,53 @@ public class ChatDialog {
 
         reloadThread();
         dialog.showAndWait();
+    }
+
+    /**
+     * Bare icon click target from resources/images: send-icon.png at
+     * rest, send.png while hovered or focused (the "active" glyph).
+     * No background, border or shape - just the arrow glyph, matching
+     * the reference's in-field icon. The field's own right padding
+     * keeps typed text from running under the icon. Falls back to a
+     * worded "Send" if the icons cannot be loaded so sending still works.
+     */
+    private javafx.scene.control.Button buildSendIcon() {
+        javafx.scene.control.Button send = new javafx.scene.control.Button();
+        send.getStyleClass().add("chat-send");
+        send.setAccessibleText("Send message");
+
+        javafx.scene.image.Image resting = loadImage("/images/send-icon.png");
+        javafx.scene.image.Image active = loadImage("/images/send.png");
+
+        if (resting != null) {
+            javafx.scene.image.ImageView view = new javafx.scene.image.ImageView(resting);
+            view.setFitWidth(18);
+            view.setFitHeight(18);
+            view.setMouseTransparent(true);
+            send.setGraphic(view);
+            if (active != null) {
+                // swap to the focus/hover glyph, restore at rest
+                send.focusedProperty().addListener((obs, was, is) ->
+                        view.setImage(is ? active : resting));
+                send.hoverProperty().addListener((obs, was, is) ->
+                        view.setImage(is ? active : resting));
+            }
+        }
+        if (send.getGraphic() == null) {
+            send.setText("Send");
+        }
+        return send;
+    }
+
+    private javafx.scene.image.Image loadImage(String resource) {
+        try (java.io.InputStream in = getClass().getResourceAsStream(resource)) {
+            if (in != null) {
+                javafx.scene.image.Image icon = new javafx.scene.image.Image(in);
+                if (!icon.isError()) return icon;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     /**

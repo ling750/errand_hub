@@ -1,12 +1,12 @@
 E001|huiling|yihan|test|test|Faculty of Law|New Chancellery|2026-12-16 14:00|2.0|Completed|1
 E002|huiling||123|12|Faculty of Business & Economics|KK6|2026-12-15 16:00|3.0|Pending|0
 E003|huiling||12|12|HIR Building|KK5|2027-01-06 12:00|5.0|Pending|1
-E004|huiling||asd|asd|UM Arena|KK6|2026-12-16 12:00|2.0|Pending|1
+E004|huiling|yihan|asd|asd|UM Arena|KK6|2026-12-16 12:00|2.0|Completed|1
 E005|huiling||sdff|sdf|KK3|KK7|2026-12-15 14:00|2.0|Pending|1
 E006|huiling||asd|asd|KK4|UM Arena|2026-12-30 08:00|3.0|Pending|0
 E007|huiling||asd|asd|DTC|KK9|2026-12-25 12:00|2.0|Pending|1
 E008|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1
-E009|huiling||asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Pending|1
+E009|huiling|yihan|asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Completed|1
 E010|huiling||asd|asd|KK4|KK12|2026-12-30 09:56|2.0|Pending|1
 E011|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1
 E012|huiling||asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Pending|1

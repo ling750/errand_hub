@@ -273,7 +273,7 @@
 
 /* Quiet: outline style for secondary actions. */
 .button-quiet {
-    -fx-background-color: transparent;
+    -fx-background-color: -hub-surface;
     -fx-border-color: #cbd5e1;
     -fx-border-radius: 8px;
     -fx-border-width: 2px;
@@ -499,6 +499,17 @@
     -fx-cursor: hand;
 }
 .dialog-pane .button:hover { -fx-background-color: -hub-primary-dark; }
+/* Quiet buttons inside dialogs must keep their outline look: the rule
+   above would otherwise repaint every .button teal. Later in the file +
+   one extra class beats .dialog-pane .button. */
+.dialog-pane .button.button-quiet {
+    -fx-background-color: -hub-surface;
+    -fx-text-fill: -hub-ink;
+    -fx-border-color: #cbd5e1;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+}
+.dialog-pane .button.button-quiet:hover { -fx-background-color: -hub-surface; }
 
 /* Star rating: icon row in the rating dialog (glyphs only when the
    icon files are unavailable). */
@@ -511,6 +522,33 @@
 
 /* Chat dialog: thread list + aligned message bubbles. */
 .chat-scroll, .chat-scroll .viewport { -fx-background-color: -hub-surface; }
+/* Chat input: the send icon overlays the field's right end - a bare
+   glyph with no background, border or shape (reference design). The
+   field's right padding reserves the icon's space so typed text never
+   runs underneath it. */
+.chat-input-holder { }
+.chat-input-holder .field { -fx-padding: 4 34 4 8; }
+/* Chat send icon: fully transparent at rest AND under the dialog-pane
+   .button rule (same specificity trick as button-quiet above) - the
+   glyph floats bare in the field with no chrome. */
+.dialog-pane .button.chat-send,
+.chat-send {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-background-radius: 0;
+    -fx-text-fill: -hub-ink;
+    -fx-padding: 4 0 4 0;
+    -fx-min-height: 22px;
+    -fx-min-width: 22px;
+    -fx-cursor: hand;
+}
+.dialog-pane .button.chat-send:hover,
+.chat-send:hover { -fx-background-color: transparent; }
+.dialog-pane .button.chat-send:focused,
+.chat-send:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
 .chat-bubble-own {
     -fx-background-color: -hub-primary-tint;
     -fx-background-radius: 10px;

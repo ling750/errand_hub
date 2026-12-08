@@ -33,6 +33,11 @@ public final class DialogUtil {
     private static void alert(Alert.AlertType type, String title, String message) {
         Alert dialog = new Alert(type);
         dialog.setTitle("Campus Errand Hub");
+        // own the dialog to the main window when it exists: an ownerless
+        // dialog can appear behind a maximized window
+        if (!javafx.stage.Window.getWindows().isEmpty()) {
+            dialog.initOwner(javafx.stage.Window.getWindows().get(0));
+        }
         dialog.setHeaderText(title);
         dialog.setContentText(message);
         dialog.getDialogPane().getStylesheets().add(

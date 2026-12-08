@@ -32,8 +32,8 @@ public class StarRating extends HBox {
 
     public StarRating(java.util.function.IntConsumer onPick) {
         this.onPick = onPick;
-        this.filled = loadImage("/images/star-filled.png");
-        this.outline = loadImage("/images/star-outline.png");
+        this.filled = loadImage("/images/star.png");          // yellow filled
+        this.outline = loadImage("/images/star-outline.png"); // regular outline
         setSpacing(4);
         setAlignment(Pos.CENTER_LEFT);
         getStyleClass().add("star-rating");
@@ -111,5 +111,45 @@ public class StarRating extends HBox {
         if (onPick != null) {
             onPick.accept(picked);
         }
+    }
+
+    /**
+     * Read-only star display for showing an existing rating: outline
+     * stars with the first n filled, no click/hover behaviour. Falls
+     * back to text glyphs when the icon files are unavailable.
+     */
+    public static HBox displayFor(int rating) {
+        Image filled = loadStaticImage("/images/star.png");
+        Image outline = loadStaticImage("/images/star-outline.png");
+        HBox row = new HBox(4);
+        row.getStyleClass().add("star-rating");
+        row.setAccessibleText(rating + " of " + MAX_STARS + " stars");
+        for (int i = 0; i < MAX_STARS; i++) {
+            boolean active = i < rating;
+            Node star;
+            if (filled != null && outline != null) {
+                ImageView view = new ImageView(active ? filled : outline);
+                view.setFitWidth(ICON_SIZE);
+                view.setFitHeight(ICON_SIZE);
+                star = view;
+            } else {
+                Label label = new Label(active ? "\u2605" : "\u2606");
+                label.getStyleClass().add("star-glyph");
+                label.setMinWidth(ICON_SIZE);
+                label.setAlignment(Pos.CENTER);
+                star = label;
+            }
+            star.setMouseTransparent(true);
+            row.getChildren().add(star);
+        }
+        return row;
+    }
+
+    private static Image loadStaticImage(String resource) {
+        try (java.io.InputStream in = StarRating.class.getResourceAsStream(resource)) {
+            if (in != null) return new Image(in);
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 }
