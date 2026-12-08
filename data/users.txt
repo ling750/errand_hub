@@ -1,4 +1,4 @@
-huiling|Hui Ling|pass123|RQ|REQUESTER|
-yihan|Yi Han|pass123|RN|RUNNER|1
-elin|Elin Lim|pass123|RN|RUNNER|1
-xinjun|Xin Jun|pass123|RQ|REQUESTER|
+huiling|Hui Ling|pass123|RQ|REQUESTER||KTDI|
+yihan|Yi Han|pass123|RN|RUNNER|1|DTC|
+elin|Elin|pass123|RQ|REQUESTER||UM Post Office|
+xinjun|Xin Jun|pass123|RN|RUNNER|1|Perdanaasiswa|
