@@ -12,6 +12,10 @@ public class Errand {
     public static final String STATUS_COMPLETED = "Completed";
     public static final String STATUS_CANCELLED = "Cancelled";
 
+    /** Drop-off sentinel for errands done entirely at the pickup location
+     *  (e.g. parcel collection, queuing) - no delivery leg. */
+    public static final String DROP_OFF_SAME = "Same as pickup";
+
     private String errandId;
     private String requesterId;
     private String runnerId;      // null/empty while unassigned
@@ -46,6 +50,8 @@ public class Errand {
     public String getDescription() { return description; }
     public String getPickupLocation() { return pickupLocation; }
     public String getDropoffLocation() { return dropoffLocation; }
+    /** True when the whole errand happens at the pickup location. */
+    public boolean isOnSite() { return DROP_OFF_SAME.equals(dropoffLocation); }
     public String getDeadline() { return deadline; }
     public double getPayment() { return payment; }
     public String getStatus() { return status; }

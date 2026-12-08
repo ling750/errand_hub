@@ -90,8 +90,9 @@ public class PlannerService {
             Errand e = openErrands[i];
             sb.append("- id ").append(e.getErrandId())
               .append(": ").append(e.getDescription())
-              .append("; from ").append(e.getPickupLocation())
-              .append(" to ").append(e.getDropoffLocation())
+              .append("; ").append(e.isOnSite()
+                      ? "at " + e.getPickupLocation() + " (on-site, no drop-off)"
+                      : "from " + e.getPickupLocation() + " to " + e.getDropoffLocation())
               .append("; deadline ").append(e.getDeadline())
               .append(".\n");
         }
@@ -181,7 +182,8 @@ public class PlannerService {
             }
 
             elapsedMin = finish;
-            currentLocation = e.getDropoffLocation();
+            // after an on-site errand the runner never leaves the pickup spot
+            currentLocation = e.isOnSite() ? e.getPickupLocation() : e.getDropoffLocation();
         }
 
         String[] trimmedConflicts = new String[conflictCount];

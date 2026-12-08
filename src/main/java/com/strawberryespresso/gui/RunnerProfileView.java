@@ -135,26 +135,8 @@ public class RunnerProfileView extends VBox {
     private void updateRatingDisplay(double rating) {
         ratingRow.getChildren().clear();
 
-        HBox starBox = new HBox(4);
-        starBox.setAlignment(Pos.CENTER_LEFT);
-
-        Image filled = loadResourceImage("/images/star-filled.png");
-        Image outline = loadResourceImage("/images/star-outline.png");
-        int activeStars = (int) Math.round(rating);
-
-        for (int i = 0; i < 5; i++) {
-            boolean active = i < activeStars;
-            if (filled != null && outline != null) {
-                ImageView starView = new ImageView(active ? filled : outline);
-                starView.setFitWidth(18);
-                starView.setFitHeight(18);
-                starBox.getChildren().add(starView);
-            } else {
-                Label starGlyph = new Label(active ? "\u2605" : "\u2606");
-                starGlyph.setStyle("-fx-font-size: 16px; -fx-text-fill: #d4af37;");
-                starBox.getChildren().add(starGlyph);
-            }
-        }
+        // shared star icon component (same one as the errand-card profile row)
+        HBox starBox = StarRating.displayFor((int) Math.round(rating), 18);
 
         Label ratingText = new Label(rating > 0 ? String.format("%.1f stars", rating) : "No ratings yet");
         ratingText.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #495057;");
@@ -193,10 +175,8 @@ public class RunnerProfileView extends VBox {
                 return;
             }
         } catch (Exception ignored) { }
-        Image fallback = loadResourceImage("/images/star-filled.png");
-        if (fallback != null) {
-            avatarView.setImage(fallback);
-        }
+        // no photo: leave the ImageView empty; the frame shows as a plain
+        // tinted circle (same fallback style as the errand-card avatars)
     }
 
     private Image loadResourceImage(String resourcePath) {

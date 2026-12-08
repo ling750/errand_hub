@@ -371,9 +371,6 @@ public class RunnerDashboard {
         picker.getStyleClass().add("button-quiet");
         picker.setAccessibleText("Rank errands from a different campus location");
 
-        if (runningTask != null && runningTask.isRunning()) {
-            picker.setDisable(true);
-        }
         row.getChildren().addAll(from, noteLabel, spacer, picker);
         return row;
     }
@@ -593,7 +590,8 @@ public class RunnerDashboard {
                 records.add(new RunnerProfileView.EarningRecord(
                         e.getErrandId(),
                         e.getDescription(),
-                        e.getPickupLocation() + " -> " + e.getDropoffLocation(),
+                        e.isOnSite() ? e.getPickupLocation() + " (on-site)"
+                                : e.getPickupLocation() + " -> " + e.getDropoffLocation(),
                         amount
                 ));
             }
@@ -710,7 +708,14 @@ public class RunnerDashboard {
         heading.getStyleClass().add("label-section");
         Label from = new Label("From " + e.getRequesterId());
         from.getStyleClass().add("label-muted");
-        box.getChildren().addAll(heading, from, StarRating.displayFor(r.getStars()));
+
+        // stars + numeric value, same look as the profile page
+        HBox ratingLine = new HBox(8);
+        ratingLine.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        ratingLine.getChildren().addAll(StarRating.displayFor(r.getStars(), 18),
+                muted(r.getStars() + ".0 stars"));
+
+        box.getChildren().addAll(heading, from, ratingLine);
         Label comment = new Label(r.getComment() == null || r.getComment().isEmpty()
                 ? "(no comment)" : r.getComment());
         comment.getStyleClass().add("label-muted");
@@ -825,16 +830,22 @@ public class RunnerDashboard {
         return item;
     }
 
-    /** Pickup -> drop-off with a small teal arrow between the two texts. */
+    /** Pickup -> drop-off with a small teal arrow; on-site errands show
+     *  "<pickup> (on-site)" with no arrow (no delivery leg). */
     private HBox routeItem(String pickup, String dropoff) {
         HBox item = new HBox(6);
-        Label from = new Label(pickup);
+        boolean onSite = com.strawberryespresso.model.Errand.DROP_OFF_SAME.equals(dropoff);
+        Label from = new Label(onSite ? pickup + " (on-site)" : pickup);
         from.getStyleClass().add("meta-text");
+        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        if (onSite) {
+            item.getChildren().add(from);
+            return item;
+        }
         Region arrow = new Region();
         arrow.getStyleClass().add("route-arrow");
         Label to = new Label(dropoff);
         to.getStyleClass().add("meta-text");
-        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         item.getChildren().addAll(from, arrow, to);
         return item;
     }

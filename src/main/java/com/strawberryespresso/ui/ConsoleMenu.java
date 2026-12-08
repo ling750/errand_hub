@@ -165,7 +165,7 @@ public class ConsoleMenu {
             System.out.print("Description: ");
             String description = in.nextLine().trim();
             String pickup = pickLandmark("Pickup location");
-            String dropoff = pickLandmark("Drop-off location");
+            String dropoff = pickDropoffLandmark("Drop-off location");
             System.out.print("Deadline (yyyy-MM-dd HH:mm): ");
             String deadline = in.nextLine().trim();
             System.out.print("Offered payment (RM 1-500): ");
@@ -401,7 +401,9 @@ public class ConsoleMenu {
             System.out.println(e.getErrandId() + " [" + e.getStatus() + "]"
                     + (e.isUrgent() ? " [URGENT]" : "") + " " + e.getCategory()
                     + " - " + e.getDescription());
-            System.out.println("    " + e.getPickupLocation() + " > " + e.getDropoffLocation()
+            System.out.println("    " + (e.isOnSite()
+                    ? e.getPickupLocation() + " (on-site)"
+                    : e.getPickupLocation() + " > " + e.getDropoffLocation())
                     + "  by " + e.getDeadline() + "  RM " + e.getPayment()
                     + (e.getRunnerId() == null || e.getRunnerId().isEmpty() ? "" : "  runner: " + e.getRunnerId()));
         }
@@ -418,6 +420,26 @@ public class ConsoleMenu {
             System.out.println("  " + (i + 1) + ". " + landmarks[i]);
         }
         int pick = readInt("Number: ");
+        if (pick < 1 || pick > landmarks.length) {
+            return "?"; // let the facade raise InvalidInputException with its message
+        }
+        return landmarks[pick - 1];
+    }
+
+    /**
+     * Drop-off picker: option 0 means the errand is done entirely at the
+     * pickup location (parcel collection, queuing) - no delivery leg.
+     */
+    private String pickDropoffLandmark(String label) {
+        String[] landmarks = CampusMap.getLandmarks();
+        System.out.println(label + " (0 = same as pickup / on-site):");
+        for (int i = 0; i < landmarks.length; i++) {
+            System.out.println("  " + (i + 1) + ". " + landmarks[i]);
+        }
+        int pick = readInt("Number: ");
+        if (pick == 0) {
+            return com.strawberryespresso.model.Errand.DROP_OFF_SAME;
+        }
         if (pick < 1 || pick > landmarks.length) {
             return "?"; // let the facade raise InvalidInputException with its message
         }

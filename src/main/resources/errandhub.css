@@ -572,3 +572,19 @@
     -fx-padding: 6 12 6 12;
     -fx-text-fill: #334155;
 }
+
+/* Runner profile row on the requester's errand card: circular avatar
+   (36px) with initials fallback, matching the card's quiet style. */
+.avatar-frame {
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+    -fx-background-color: #e7f6f3;
+    -fx-background-radius: 18px;
+}
+.avatar-initials {
+    -fx-text-fill: #0f766e;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}

@@ -115,13 +115,18 @@ public class StarRating extends HBox {
 
     /**
      * Read-only star display for showing an existing rating: outline
-     * stars with the first n filled, no click/hover behaviour. Falls
-     * back to text glyphs when the icon files are unavailable.
+     * stars with the first n filled, no click/hover behaviour. Falls back
+     * to text glyphs when the icon files are unavailable.
      */
     public static HBox displayFor(int rating) {
+        return displayFor(rating, ICON_SIZE);
+    }
+
+    /** Same display with a custom star size (e.g. small 14px row stars). */
+    public static HBox displayFor(int rating, double size) {
         Image filled = loadStaticImage("/images/star.png");
         Image outline = loadStaticImage("/images/star-outline.png");
-        HBox row = new HBox(4);
+        HBox row = new HBox(2);
         row.getStyleClass().add("star-rating");
         row.setAccessibleText(rating + " of " + MAX_STARS + " stars");
         for (int i = 0; i < MAX_STARS; i++) {
@@ -129,13 +134,13 @@ public class StarRating extends HBox {
             Node star;
             if (filled != null && outline != null) {
                 ImageView view = new ImageView(active ? filled : outline);
-                view.setFitWidth(ICON_SIZE);
-                view.setFitHeight(ICON_SIZE);
+                view.setFitWidth(size);
+                view.setFitHeight(size);
                 star = view;
             } else {
                 Label label = new Label(active ? "\u2605" : "\u2606");
                 label.getStyleClass().add("star-glyph");
-                label.setMinWidth(ICON_SIZE);
+                label.setMinWidth(size);
                 label.setAlignment(Pos.CENTER);
                 star = label;
             }

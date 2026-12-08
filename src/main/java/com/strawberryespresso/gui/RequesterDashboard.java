@@ -124,9 +124,10 @@ public class RequesterDashboard {
         Errand[] pending = new Errand[errands.length];
         Errand[] accepted = new Errand[errands.length];
         Errand[] completed = new Errand[errands.length];
-        Errand[] closed = new Errand[errands.length];
+        Errand[] paid = new Errand[errands.length];
+        Errand[] rated = new Errand[errands.length];
         Errand[] cancelled = new Errand[errands.length];
-        int nPending = 0, nAccepted = 0, nCompleted = 0, nClosed = 0, nCancelled = 0;
+        int nPending = 0, nAccepted = 0, nCompleted = 0, nPaid = 0, nRated = 0, nCancelled = 0;
         for (Errand e : errands) {
             String s = e.getStatus();
             if (Errand.STATUS_CANCELLED.equals(s)) {
@@ -136,7 +137,9 @@ public class RequesterDashboard {
             } else if (Errand.STATUS_ACCEPTED.equals(s)) {
                 accepted[nAccepted++] = e;
             } else if (isFullyClosed(e)) {
-                closed[nClosed++] = e;
+                rated[nRated++] = e;
+            } else if (hub.isPaymentMarkedPaid(e.getErrandId())) {
+                paid[nPaid++] = e; // paid but not yet rated: rating still due
             } else {
                 completed[nCompleted++] = e;
             }
@@ -153,13 +156,14 @@ public class RequesterDashboard {
         // tab bar: one page per stage; the first non-empty stage opens
         HBox tabs = new HBox(8);
         tabs.getStyleClass().add("status-tabs");
-        final String[] stages = {"Pending", "Accepted", "Completed", "Closed", "Cancelled"};
-        final int[] counts = {nPending, nAccepted, nCompleted, nClosed, nCancelled};
-        final Errand[][] buckets = {pending, accepted, completed, closed, cancelled};
+        final String[] stages = {"Pending", "Accepted", "Completed", "Paid", "Rated", "Cancelled"};
+        final int[] counts = {nPending, nAccepted, nCompleted, nPaid, nRated, nCancelled};
+        final Errand[][] buckets = {pending, accepted, completed, paid, rated, cancelled};
         final String[] hints = {
                 "Waiting for a runner to accept.",
                 "A runner is on it.",
                 "Payment or rating still due.",
+                "Payment done - rate the runner to close the errand.",
                 "Paid and rated - errand closed.",
                 "Withdrawn errands."};
         int first = 0;
@@ -379,7 +383,7 @@ public class RequesterDashboard {
             javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Choose landmark",
                     value -> pickupValue[0] = value);
             pickup.getStyleClass().add("field");
-            javafx.scene.control.MenuButton dropoff = Picker.landmarkPicker("Choose landmark",
+            javafx.scene.control.MenuButton dropoff = Picker.landmarkPickerWithSame("Choose landmark",
                     value -> dropoffValue[0] = value);
             dropoff.getStyleClass().add("field");
 
@@ -454,7 +458,8 @@ public class RequesterDashboard {
             records.add(new RunnerProfileView.EarningRecord(
                     e.getErrandId(),
                     e.getDescription(),
-                    e.getPickupLocation() + " -> " + e.getDropoffLocation(),
+                    e.isOnSite() ? e.getPickupLocation() + " (on-site)"
+                            : e.getPickupLocation() + " -> " + e.getDropoffLocation(),
                     amount
             ));
         }
@@ -569,6 +574,10 @@ public class RequesterDashboard {
             if (message != null) {
                 row.getChildren().add(message);
             }
+            if (Errand.STATUS_ACCEPTED.equals(s) && e.getRunnerId() != null
+                    && !e.getRunnerId().isEmpty()) {
+                row.getChildren().add(runnerProfileRow(e.getRunnerId()));
+            }
             HBox actions = new HBox(8);
             actions.setAlignment(javafx.geometry.Pos.BOTTOM_RIGHT);
             if (primary != null) {
@@ -587,13 +596,88 @@ public class RequesterDashboard {
         return row;
     }
 
+    /**
+     * Runner profile row shown once an errand is Accepted: circular avatar
+     * (uploaded photo, or the runner's initials on a plain circle) next
+     * to a two-line block - display name on the first line, small stars
+     * with a dot separator and the numeric rating on the second.
+     */
+    private HBox runnerProfileRow(String runnerId) {
+        HBox row = new HBox(10);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+        com.strawberryespresso.model.User runner = hub.getUserById(runnerId);
+        String displayName = (runner != null && runner.getName() != null && !runner.getName().isEmpty())
+                ? runner.getName() : runnerId;
+        String photoPath = (runner != null) ? runner.getPhotoPath() : "";
+
+        // circular avatar: photo when set, initials otherwise (never null)
+        javafx.scene.image.ImageView avatar = new javafx.scene.image.ImageView();
+        avatar.setFitWidth(36);
+        avatar.setFitHeight(36);
+        avatar.setPreserveRatio(false);
+        avatar.setClip(new javafx.scene.shape.Circle(18, 18, 18));
+        boolean photoLoaded = false;
+        if (photoPath != null && !photoPath.isBlank()) {
+            try {
+                avatar.setImage(new javafx.scene.image.Image(photoPath, true));
+                photoLoaded = true;
+            } catch (Exception ignored) {
+                // broken path: fall back to initials below
+            }
+        }
+        javafx.scene.layout.StackPane avatarFrame;
+        if (!photoLoaded) {
+            Label initials = new Label(initialsOf(displayName));
+            initials.getStyleClass().add("avatar-initials");
+            avatarFrame = new javafx.scene.layout.StackPane(avatar, initials);
+        } else {
+            avatarFrame = new javafx.scene.layout.StackPane(avatar);
+        }
+        avatarFrame.getStyleClass().add("avatar-frame");
+
+        // two-line block: name, then small stars + dot + numeric rating
+        Label name = new Label(displayName);
+        name.getStyleClass().add("label-rowhead");
+
+        double average = hub.getRunnerAverageRating(runnerId);
+        HBox ratingLine = new HBox(6);
+        ratingLine.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        HBox stars = StarRating.displayFor((int) Math.round(average), 14);
+        Label dot = new Label("\u2022");
+        dot.getStyleClass().add("label-muted");
+        Label value = new Label(average > 0 ? String.format("%.1f", average) : "new");
+        value.getStyleClass().add("label-muted");
+        ratingLine.getChildren().addAll(stars, dot, value);
+
+        VBox details = new VBox(2);
+        details.getChildren().addAll(name, ratingLine);
+
+        row.getChildren().addAll(avatarFrame, details);
+        row.setAccessibleText("Runner " + displayName + ", rating "
+                + (average > 0 ? String.format("%.1f", average) : "new") + " out of 5");
+        return row;
+    }
+
+    /** Up to two initials of a display name, e.g. "Elin Lim" -> "EL". */
+    private String initialsOf(String name) {
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) return "?";
+        String[] words = trimmed.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        sb.append(Character.toUpperCase(words[0].charAt(0)));
+        if (words.length > 1) {
+            sb.append(Character.toUpperCase(words[words.length - 1].charAt(0)));
+        }
+        return sb.toString();
+    }
+
     /** "URGENT" badge for flagged errands (worded, never colour alone).
      *  Non-urgent and Completed errands get an empty label, never null:
      *  JavaFX refuses null children and would crash the whole dashboard
      *  build. Completed errands keep the urgency info in the history log
      *  only. */
-    private Label urgentBadge(Errand e) {
-        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())
+    private Label urgentBadge(Errand e) {        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())
                 || Errand.STATUS_CANCELLED.equals(e.getStatus())) {
             return new Label();
         }
@@ -625,16 +709,22 @@ public class RequesterDashboard {
         return meta;
     }
 
-    /** Pickup -> drop-off with a small teal arrow between the two texts. */
+    /** Pickup -> drop-off with a small teal arrow; on-site errands show
+     *  "<pickup> (on-site)" with no arrow (no delivery leg). */
     private HBox routeItem(String pickup, String dropoff) {
         HBox item = new HBox(6);
-        Label from = new Label(pickup);
+        boolean onSite = com.strawberryespresso.model.Errand.DROP_OFF_SAME.equals(dropoff);
+        Label from = new Label(onSite ? pickup + " (on-site)" : pickup);
         from.getStyleClass().add("meta-text");
+        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        if (onSite) {
+            item.getChildren().add(from);
+            return item;
+        }
         Region arrow = new Region();
         arrow.getStyleClass().add("route-arrow");
         Label to = new Label(dropoff);
         to.getStyleClass().add("meta-text");
-        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         item.getChildren().addAll(from, arrow, to);
         return item;
     }

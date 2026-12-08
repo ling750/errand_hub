@@ -42,6 +42,24 @@ public final class Picker {
     }
 
     /**
+     * Like landmarkPicker but with a leading "Same as pickup" option for
+     * drop-off pickers: picking it reports the on-site sentinel so the
+     * errand has no delivery leg.
+     */
+    public static MenuButton landmarkPickerWithSame(String prompt, Consumer<String> onPick) {
+        MenuButton button = new MenuButton(prompt);
+        button.getStyleClass().add("field");
+        MenuItem same = new MenuItem("Same as pickup");
+        same.setOnAction(e -> {
+            button.setText("Same as pickup");
+            if (onPick != null) onPick.accept(com.strawberryespresso.model.Errand.DROP_OFF_SAME);
+        });
+        button.getItems().add(same);
+        addCategoryMenus(button, onPick);
+        return button;
+    }
+
+    /**
      * Like landmarkPicker but with a leading "clear" option: picking it
      * resets the button text to the prompt and reports null (no filter).
      */

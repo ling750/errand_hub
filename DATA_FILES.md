@@ -27,7 +27,7 @@ Note: legacy lines with a 7th `baseLocation` field are tolerated on load (extra 
 | category | e.g. Parcel pickup, Food pickup, Grocery, Item delivery, Queuing |
 | description | free text |
 | pickupLocation | free text (campus location) |
-| dropoffLocation | free text (campus location) |
+| dropoffLocation | campus landmark, or the literal `Same as pickup` for on-site errands (done entirely at the pickup location, e.g. parcel collection or queuing — no delivery leg) |
 | deadline | `yyyy-MM-dd HH:mm` |
 | payment | offered amount in RM |
 | status | `Pending` / `Accepted` / `Completed` / `Cancelled` — requester may cancel while Pending or Accepted (runner is cleared); payment and rating state live in payments.txt / ratings.txt |

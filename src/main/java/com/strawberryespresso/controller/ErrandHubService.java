@@ -108,7 +108,12 @@ public class ErrandHubService {
     public boolean updateProfile(String userId, String newName, String newPhotoPath) {
         return users.updateProfile(userId, newName, newPhotoPath);
     }
-   
+
+    /** Public user lookup for display (e.g. the runner profile on a card). */
+    public User getUserById(String userId) {
+        return users.findById(userId);
+    }
+
     // ---- steps 1-2: create errand, then AI planner ----
 
     /**
@@ -181,14 +186,17 @@ public class ErrandHubService {
             throw new InvalidInputException(
                     "Pickup location must be one of: " + String.join(", ", CampusMap.getLandmarks()));
         }
-        if (!CampusMap.isKnownLocation(dropoff)) {
+        boolean onSite = Errand.DROP_OFF_SAME.equals(dropoff);
+        if (!onSite && !CampusMap.isKnownLocation(dropoff)) {
             throw new InvalidInputException(
-                    "Drop-off location must be one of: " + String.join(", ", CampusMap.getLandmarks()));
+                    "Drop-off location must be one of: " + String.join(", ", CampusMap.getLandmarks())
+                    + ", or 'Same as pickup' for errands done at one location.");
         }
         Validator.requireFutureDate(deadline, "Deadline");
         payment = Validator.requirePayment(String.valueOf(payment), "Payment");
-        if (pickup.equalsIgnoreCase(dropoff)) {
-            throw new InvalidInputException("Pickup and drop-off cannot be the same location.");
+        if (!onSite && pickup.equalsIgnoreCase(dropoff)) {
+            throw new InvalidInputException("Pickup and drop-off cannot be the same location. "
+                    + "Use 'Same as pickup' for on-site errands.");
         }
 
         return errands.create(requesterId, category, description, pickup, dropoff, deadline,
