@@ -140,26 +140,9 @@ public class RunnerProfileView extends VBox {
     private void updateRatingDisplay(double rating) {
         ratingRow.getChildren().clear();
 
-        HBox starBox = new HBox(4);
-        starBox.setAlignment(Pos.CENTER_LEFT);
-
-        Image filled = loadResourceImage("/images/star-filled.png");
-        Image outline = loadResourceImage("/images/star-outline.png");
-        int activeStars = (int) Math.round(rating);
-
-        for (int i = 0; i < 5; i++) {
-            boolean active = i < activeStars;
-            if (filled != null && outline != null) {
-                ImageView starView = new ImageView(active ? filled : outline);
-                starView.setFitWidth(18);
-                starView.setFitHeight(18);
-                starBox.getChildren().add(starView);
-            } else {
-                Label starGlyph = new Label(active ? "\u2605" : "\u2606");
-                starGlyph.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #d4af37;");
-                starBox.getChildren().add(starGlyph);
-            }
-        }
+        // shared star icons from the resources folder (same component as
+        // everywhere else in the app)
+        HBox starBox = StarRating.displayFor((int) Math.round(rating), 18);
 
         Label ratingText = new Label(rating > 0 ? String.format("%.1f stars", rating) : "No ratings yet");
         ratingText.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #495057;");
