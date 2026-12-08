@@ -1,12 +1,12 @@
-E001|huiling||Parcel pickup|Collect parcel from UM post office|UM Post Office|KTDI|2026-12-20 17:00|5.0|Pending|0
-E002|huiling||Food pickup|Lunch box from Perdanaasiswa cafeteria|Perdanaasiswa|KTDI|2026-12-20 13:00|4.0|Pending|0
-E003|yihan|huiling|Printing|Print thesis chapter at DTC print shop|DTC|KTDI|2026-12-20 12:00|3.0|Pending|0
-E004|yihan|huiling|Grocery|Snacks from the Varsity Mall mini market|Varsity Mall|KTDI|2026-12-20 17:00|6.0|Pending|0
-E005|huiling|xinjun|Food pickup|Bubble tea from Varsity Mall, deliver to KK11|Varsity Mall|KTDI|2026-12-20 16:00|6.5|Completed|0
-E006|elin|huiling|test|test|UM Central|KTDI|2026-12-11 12:00|2.0|Completed|1
-E007|xinjun|yihan|ad|afd|DTC|KK12|2026-12-17 12:00|131.0|Completed|0
-E008|huiling||testt|sss|UM Central|DTC|2026-12-17 10:58|2.0|Cancelled|0
-E009|xinjun|elin|ad|asd|UM Post Office|Perdanaasiswa|2026-12-24 08:00|2.0|Accepted|1
-E010|huiling||qwe|qr|Perdanaasiswa|DTC|2026-12-09 10:00|3.0|Cancelled|0
-E011|huiling||22|22|Perdanaasiswa|PJU|2026-12-15 13:00|2.0|Cancelled|1
-E012|huiling||pickup parcel and food222|2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222|Perdanaasiswa|UM Central|2026-12-16 11:00|2.0|Cancelled|1
+E001|huiling|yihan|test|test|Faculty of Law|New Chancellery|2026-12-16 14:00|2.0|Completed|1
+E002|huiling||123|12|Faculty of Business & Economics|KK6|2026-12-15 16:00|3.0|Pending|0
+E003|huiling||12|12|HIR Building|KK5|2027-01-06 12:00|5.0|Pending|1
+E004|huiling||asd|asd|UM Arena|KK6|2026-12-16 12:00|2.0|Pending|1
+E005|huiling||sdff|sdf|KK3|KK7|2026-12-15 14:00|2.0|Pending|1
+E006|huiling||asd|asd|KK4|UM Arena|2026-12-30 08:00|3.0|Pending|0
+E007|huiling||asd|asd|DTC|KK9|2026-12-25 12:00|2.0|Pending|1
+E008|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1
+E009|huiling||asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Pending|1
+E010|huiling||asd|asd|KK4|KK12|2026-12-30 09:56|2.0|Pending|1
+E011|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1
+E012|huiling||asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Pending|1

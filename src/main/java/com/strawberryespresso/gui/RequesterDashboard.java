@@ -341,7 +341,7 @@ public class RequesterDashboard {
             date.setPromptText("Date");
             date.getStyleClass().add("field");
             date.setPrefWidth(152);
-            payment.setPromptText("RM 1-500");
+            payment.setPromptText("1-500");
             payment.getStyleClass().add("field");
             // only digits, one dot, 2 decimals - the facade still re-validates
             payment.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
@@ -589,15 +589,11 @@ public class RequesterDashboard {
         return item;
     }
 
-    /** Small rating pop-up: stars 1-5 plus a comment, Submit and Cancel side by side. */
+    /** Small rating pop-up: star icons 1-5 plus a comment, Submit and Cancel side by side. */
     private void rateDialog(Errand e) {
         VBox box = new VBox(8);
         final Integer[] picked = {null};
-        javafx.scene.control.MenuButton stars = Picker.stringPicker("Choose stars",
-                new String[]{"1", "2", "3", "4", "5"},
-                value -> picked[0] = Integer.valueOf(value));
-        stars.getStyleClass().add("field");
-        TextField comment = new TextField();
+        StarRating stars = new StarRating(value -> picked[0] = value == 0 ? null : value);        TextField comment = new TextField();
         comment.getStyleClass().add("field");
         Label error = new Label();
         error.getStyleClass().add("label-error");

@@ -142,8 +142,7 @@ public class ConsoleMenu {
         System.out.println("8. Save / unsave an errand");
         System.out.println("9. View my saved errands");
         System.out.println("10. View my earnings");
-        System.out.println("11. Toggle availability");
-        System.out.println("12. Switch to Requester role");
+        System.out.println("11. Switch to Requester role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
@@ -157,12 +156,7 @@ public class ConsoleMenu {
             case 8 -> doToggleSave();
             case 9 -> listErrands(hub.savedErrandsFor(currentUser.getUserId()));
             case 10 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
-            case 11 -> {
-                boolean available = readInt("Set availability (1) available / (0) unavailable: ") == 1;
-                hub.setAvailability(currentUser.getUserId(), available);
-                System.out.println(available ? "You are now AVAILABLE for errands." : "You are now UNAVAILABLE.");
-            }
-            case 12 -> doSwitchRole();
+            case 11 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }

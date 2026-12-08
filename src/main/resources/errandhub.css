@@ -453,6 +453,32 @@
 .stepper-button:hover { -fx-border-color: -hub-muted; }
 .stepper-button:focused { -fx-border-color: -hub-primary-deep; }
 
+/* Browse pagination: "<  2 of 4  >" row pinned to the bottom right. */
+.pager {
+    -fx-alignment: center-right;
+    -fx-padding: 8 0 4 0;
+}
+.pager-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -hub-ink;
+    -fx-font-size: 14px;
+    -fx-min-width: 28px;
+    -fx-min-height: 28px;
+    -fx-background-radius: 6px;
+    -fx-border-color: -hub-muted;
+    -fx-border-radius: 6px;
+    -fx-cursor: hand;
+}
+.pager-button:hover { -fx-background-color: -hub-bg; }
+.pager-button:disabled {
+    -fx-opacity: 0.35;
+    -fx-cursor: default;
+}
+.pager-label {
+    -fx-text-fill: -hub-ink;
+    -fx-font-size: 13px;
+}
+
 /* Dialogs and alerts share the warm palette. */
 .dialog-pane {
     -fx-background-color: -hub-surface;
@@ -472,6 +498,15 @@
     -fx-cursor: hand;
 }
 .dialog-pane .button:hover { -fx-background-color: -hub-primary-dark; }
+
+/* Star rating: icon row in the rating dialog (glyphs only when the
+   icon files are unavailable). */
+.star-rating { -fx-cursor: hand; }
+.star-glyph {
+    -fx-font-size: 22px;
+    -fx-text-fill: -hub-accent;
+    -fx-cursor: hand;
+}
 
 /* Chat dialog: thread list + aligned message bubbles. */
 .chat-scroll, .chat-scroll .viewport { -fx-background-color: -hub-surface; }

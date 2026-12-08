@@ -59,15 +59,6 @@ public class UserController {
         return true;
     }
 
-    /** Toggles a runner's availability. Persists immediately. */
-    public boolean setAvailability(String userId, boolean available) {
-        User u = findById(userId);
-        if (!(u instanceof Runner)) return false;
-        ((Runner) u).setAvailable(available);
-        save();
-        return true;
-    }
-
     /** Loop-based search by id; returns null if not found. */
     public User findById(String userId) {
         for (int i = 0; i < userCount; i++) {

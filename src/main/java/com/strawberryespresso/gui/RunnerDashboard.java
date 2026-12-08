@@ -22,7 +22,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Runner dashboard: browse open errands, manage availability, work
+ * Runner dashboard: browse open errands, work
  * through assigned errands (accept / start / complete), plan the day's
  * route and check earnings. All actions go through ErrandHubService.
  */
@@ -66,7 +66,6 @@ public class RunnerDashboard {
         addItem(sidebar, "Browse open errands", this::showBrowse);
         addItem(sidebar, "Saved errands", this::showSaved);
         addSidebarHeading(sidebar, "ACCOUNT");
-        addItem(sidebar, "Availability", this::showAvailability);
         addItem(sidebar, "Earnings", this::showEarnings);
         addItem(sidebar, "Switch to Requester", () -> switchRole());
         sidebar.getChildren().add(new Region());
@@ -366,8 +365,13 @@ public class RunnerDashboard {
     }
 
     /** Browse with smart search: keyword, price range, pickup, urgent-only filters. */
+    private static final int BROWSE_PAGE_SIZE = 10;
+    private Errand[] browseResults = new Errand[0];
+    private int browsePage = 1;
+
     private void showBrowse() {
         content.getChildren().clear();
+        browsePage = 1;
         Errand[] all = searchErrands("", "", "", null, false);
         content.getChildren().add(screenHeader("Browse open errands", all.length + " open"));
 
@@ -425,21 +429,70 @@ public class RunnerDashboard {
         return hub.searchErrands(keyword, min, max, pickup, urgentOnly, user.getUserId());
     }
 
-    /** Renders the result cards under the filter bar. */
+    /** Renders the current page of the (filtered) results, plus the pager. */
     private void renderBrowseResults(Errand[] results) {
         // remove previous result cards, keep title + filter bar
         content.getChildren().removeIf(node -> "browse-result".equals(node.getId()));
+        browseResults = results;
+        browsePage = 1;
         if (results.length == 0) {
             Label none = muted("Nothing matches those filters. Clear them and search again.");
             none.setId("browse-result");
             content.getChildren().add(none);
             return;
         }
-        for (Errand e : results) {
-            VBox row = browseRow(e);
+        renderBrowsePage();
+    }
+
+    /** Draws one page of up to BROWSE_PAGE_SIZE rows + the "< 2 of 4 >" pager. */
+    private void renderBrowsePage() {
+        content.getChildren().removeIf(node -> "browse-result".equals(node.getId()));
+
+        int totalPages = (browseResults.length + BROWSE_PAGE_SIZE - 1) / BROWSE_PAGE_SIZE;
+        if (browsePage > totalPages) browsePage = totalPages;
+
+        int from = (browsePage - 1) * BROWSE_PAGE_SIZE;
+        int to = Math.min(from + BROWSE_PAGE_SIZE, browseResults.length);
+        for (int i = from; i < to; i++) {
+            VBox row = browseRow(browseResults[i]);
             row.setId("browse-result");
             content.getChildren().add(row);
         }
+
+        if (totalPages > 1) {
+            content.getChildren().add(buildPager(totalPages));
+        }
+    }
+
+    /** "<  page X of Y  >" pager, bottom-right. */
+    private HBox buildPager(int totalPages) {
+        Button prev = new Button("<");
+        prev.getStyleClass().add("pager-button");
+        prev.setDisable(browsePage <= 1);
+        Button next = new Button(">");
+        next.getStyleClass().add("pager-button");
+        next.setDisable(browsePage >= totalPages);
+        Label pageLabel = new Label(browsePage + " of " + totalPages);
+        pageLabel.getStyleClass().add("pager-label");
+
+        prev.setOnAction(ev -> {
+            if (browsePage > 1) {
+                browsePage--;
+                renderBrowsePage();
+            }
+        });
+        next.setOnAction(ev -> {
+            if (browsePage < totalPages) {
+                browsePage++;
+                renderBrowsePage();
+            }
+        });
+
+        HBox pager = new HBox(12);
+        pager.setId("browse-result");
+        pager.getStyleClass().add("pager");
+        pager.getChildren().addAll(prev, pageLabel, next);
+        return pager;
     }
 
     /** The runner's saved errands, with Unsave and Accept where still Pending. */
@@ -455,22 +508,6 @@ public class RunnerDashboard {
         for (Errand e : savedErrands) {
             content.getChildren().add(savedRow(e));
         }
-    }
-
-    private void showAvailability() {
-        content.getChildren().clear();
-        content.getChildren().add(screenHeader("Availability", "runner status"));
-        boolean available = ((com.strawberryespresso.model.Runner) user).isAvailable();
-        Label state = new Label(available
-                ? "You are AVAILABLE - requesters can match you."
-                : "You are UNAVAILABLE - you will not be recommended.");
-        state.getStyleClass().add(available ? "label-status" : "label-muted");
-        Button toggle = new Button(available ? "Set unavailable" : "Set available");
-        toggle.setOnAction(e -> {
-            hub.setAvailability(user.getUserId(), !available);
-            showAvailability();
-        });
-        content.getChildren().addAll(state, toggle);
     }
 
     private void showEarnings() {

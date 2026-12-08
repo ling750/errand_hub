@@ -12,8 +12,8 @@ import java.time.format.DateTimeFormatter;
  * "Recommended errands" (runner view) ranks open errands for one runner:
  *   proximity 25, workload fit 20, payment 20, urgency 15,
  *   deadline feasibility 10, requester rating 10.
- * The legacy runner-for-errand ranking (availability 25, workload 20,
- * proximity 25, urgency 10, deadline fit 10, rating 10) is kept for the
+ * The legacy runner-for-errand ranking (workload 20, proximity 25,
+ * urgency 10, deadline fit 10, rating 10) is kept for the
  * report's UML history but no longer surfaced in the UI.
  * Explanations are plain language; ErrandHubService may then have
  * AIHelper rewrite them in friendlier language (scores and ranking are
@@ -35,8 +35,8 @@ public class MatchingService {
     }
 
     /**
-     * Ranks all available runners (excluding the errand's requester) for the
-     * given errand.
+     * Ranks all runners (excluding the errand's requester) for the given
+     * errand.
      */
     public MatchResult[] rankRunners(Errand errand) {
         return rankRunners(errand, users.getAllRunners());
@@ -137,9 +137,8 @@ public class MatchingService {
         for (int i = 0; i < runners.length; i++) {
             Runner r = runners[i];
             if (r.getUserId().equals(errand.getRequesterId())) continue; // own errand
-            if (!r.isAvailable()) continue;
 
-            // --- availability & workload ---
+            // --- workload ---
             int activeJobs = errands.countActiveByRunner(r.getUserId());
             double workloadScore = Math.max(0, 20 - activeJobs * 5); // 5 pts per active job
 
@@ -183,8 +182,8 @@ public class MatchingService {
 
     private String buildExplanation(Runner r, int activeJobs, double walkMin,
                                     double avgStars, double deadlineScore) {
-        String s = r.getName() + ": available now";
-        s += activeJobs == 0 ? ", no active jobs" : ", " + activeJobs + " active job(s)";
+        String s = r.getName() + ":"
+                + (activeJobs == 0 ? " no active jobs" : " " + activeJobs + " active job(s)");
         if (walkMin >= 0) {
             s += ", about " + walkMin + " min walk to pickup";
         } else {

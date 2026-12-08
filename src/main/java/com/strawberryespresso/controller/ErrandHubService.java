@@ -93,10 +93,6 @@ public class ErrandHubService {
         return users.findById(userId);
     }
 
-    public boolean setAvailability(String userId, boolean available) {
-        return users.setAvailability(userId, available);
-    }
-
     // ---- steps 1-2: create errand, then AI planner ----
 
     /**
@@ -189,7 +185,6 @@ public class ErrandHubService {
      * "Recommended errands": deterministic weighted scores rank the open
      * errands for one runner; when AI is available, AIHelper rewrites each
      * explanation in friendlier language (score/rank are never AI's).
-     * Available runners only — an unavailable runner has no matches.
      */
     public MatchResult[] recommendErrands(String runnerId) throws BusinessRuleException {
         User runner = users.findById(runnerId);
