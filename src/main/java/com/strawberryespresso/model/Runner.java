@@ -24,6 +24,7 @@ public class Runner extends User {
     public User createSwappedRole() {
         Requester r = new Requester(userId, name, password, ROLE_REQUESTER);
         r.setBaseLocation(baseLocation);
+        r.setPhotoPath(this.getPhotoPath());
         return r;
     }
 }
