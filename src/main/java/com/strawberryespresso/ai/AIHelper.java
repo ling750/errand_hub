@@ -32,7 +32,8 @@ public class AIHelper {
     }
 
     private void loadConfig() throws AIServiceException {
-        try (BufferedReader br = new BufferedReader(new FileReader("config.txt"))) {
+        try (BufferedReader br = new BufferedReader(
+                new FileReader(com.strawberryespresso.fileio.TextFileUtil.resolve("config.txt")))) {
             String line;
             while ((line = br.readLine()) != null) {
                 int eq = line.indexOf('=');
@@ -153,7 +154,8 @@ public class AIHelper {
 
     /** Appends each AI reply to ai_log.txt. */
     private void logReply(String prompt, String reply) {
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter("ai_log.txt", true))) {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(
+                com.strawberryespresso.fileio.TextFileUtil.resolve("ai_log.txt"), true))) {
             bw.write(LocalDateTime.now() + " | PROMPT: " + prompt.replace("\n", " "));
             bw.newLine();
             bw.write(LocalDateTime.now() + " | REPLY : " + reply.replace("\n", " "));

@@ -15,9 +15,49 @@ public final class TextFileUtil {
     private TextFileUtil() {
     }
 
+    /**
+     * Root folder holding data/, config.txt, reports/ and ai_log.txt.
+     * Anchored to where this class was loaded from, walking up the folder
+     * tree to the project root (the ancestor with data/ or pom.xml), so
+     * files are found regardless of the working directory the app was
+     * launched from. Covers both target/classes (Maven) and out/ (javac)
+     * build layouts.
+     */
+    private static final String APP_ROOT = resolveAppRoot();
+
+    private static String resolveAppRoot() {
+        try {
+            java.net.URL here = TextFileUtil.class.getResource("TextFileUtil.class");
+            if (here != null) {
+                java.io.File dir = new java.io.File(java.net.URI.create(here.toExternalForm()))
+                        .getParentFile();
+                while (dir != null) {
+                    if (new java.io.File(dir, "data").isDirectory()
+                            || new java.io.File(dir, "pom.xml").isFile()) {
+                        return dir.getPath();
+                    }
+                    dir = dir.getParentFile();
+                }
+            }
+        } catch (Exception ignored) {
+            // fall back to the working directory below
+        }
+        return System.getProperty("user.dir");
+    }
+
+    /**
+     * Resolves a path like "data/users.txt" against the app root instead
+     * of the launch working directory, so data survives being run from
+     * NetBeans, target/, or any other folder.
+     */
+    public static String resolve(String relativePath) {
+        if (new java.io.File(relativePath).isAbsolute()) return relativePath;
+        return new java.io.File(APP_ROOT, relativePath).getPath();
+    }
+
     /** Reads the whole file; returns String[0] if the file does not exist yet. */
     public static String[] readLines(String path) {
-        java.io.File f = new java.io.File(path);
+        java.io.File f = new java.io.File(resolve(path));
         if (!f.exists()) return new String[0];
 
         int count = 0;
@@ -39,7 +79,7 @@ public final class TextFileUtil {
 
     /** Writes all lines to the file (overwrite = full save of that store). */
     public static void writeLines(String path, String[] lines) {
-        java.io.File f = new java.io.File(path);
+        java.io.File f = new java.io.File(resolve(path));
         java.io.File parent = f.getParentFile();
         if (parent != null && !parent.exists()) {
             parent.mkdirs(); // create data/ or reports/ on first save
