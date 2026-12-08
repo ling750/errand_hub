@@ -177,15 +177,14 @@
 }
 
 /* Errand cards: white rounded panels on the off-white background.
-   Fixed width so every card - long or short description - is the same
-   size (512px content + 16px padding each side). */
+   Fluid width with a comfortable reading cap: cards grow with the
+   window up to 768px (so fullscreen feels intentional, not sparse),
+   and the max line length stays in the readable 65-75 char range. */
 .card {
     -fx-background-color: -hub-surface;
     -fx-background-radius: 10px;
     -fx-padding: 12 16 12 16;
-    -fx-max-width: 544px;
-    -fx-pref-width: 544px;
-    -fx-min-width: 544px;
+    -fx-max-width: 768px;
     -fx-effect: -hub-shadow;
 }
 
@@ -194,9 +193,7 @@
     -fx-background-color: -hub-surface;
     -fx-background-radius: 10px;
     -fx-padding: 24 24 24 24;
-    -fx-max-width: 544px;
-    -fx-pref-width: 544px;
-    -fx-min-width: 544px;
+    -fx-max-width: 768px;
     -fx-effect: -hub-shadow;
     -fx-border-color: -hub-border;
     -fx-border-width: 2px;
@@ -371,7 +368,11 @@
     -fx-alignment: center;
     -fx-spacing: 0;
     -fx-padding: 48 48 48 48;
+    -fx-background-color: -hub-bg;
 }
+/* Login split card: fixed hero + form proportions (the crop-to-fill
+   photo maths in LoginView depends on these numbers), centred as one
+   card on any window size so fullscreen stays balanced. */
 .login-hero {
     -fx-background-color: #0f3f3b;
     -fx-background-radius: 12 0 0 12;

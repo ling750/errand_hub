@@ -42,7 +42,9 @@ public class RunnerDashboard {
         this.user = user;
         buildSidebar();
         root.setCenter(new ScrollPane(content));
-        content.setPadding(new Insets(16));
+        // fuller gutters: the window is opened maximized and cards grow
+        // with it, so 24px sides keep the content off the sidebar edge
+        content.setPadding(new Insets(24));
         showAssigned();
     }
 
@@ -235,7 +237,7 @@ public class RunnerDashboard {
         } else {
             Label summary = new Label("AI reasoning: " + plan.getAiSummary());
             summary.setWrapText(true);
-            summary.setMaxWidth(512);
+            summary.setMaxWidth(736);
             content.getChildren().add(summary);
         }
         for (int i = 0; i < plan.getErrandCount(); i++) {
@@ -335,11 +337,11 @@ public class RunnerDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(512);
+        desc.setMaxWidth(736);
 
         Label why = new Label(m.getExplanation());
         why.setWrapText(true);
-        why.setMaxWidth(512);
+        why.setMaxWidth(736);
         why.getStyleClass().add("label-muted");
 
         row.getChildren().addAll(head, desc, metaRow(e), why);
@@ -520,7 +522,7 @@ public class RunnerDashboard {
         Label note = new Label("From completed and paid errands. A detailed report can be generated from the console menu (Runner > earnings report).");
         note.getStyleClass().add("label-muted");
         note.setWrapText(true);
-        note.setMaxWidth(512);
+        note.setMaxWidth(736);
         content.getChildren().addAll(amount, note);
     }
 
@@ -555,7 +557,7 @@ public class RunnerDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(512);
+        desc.setMaxWidth(736);
 
         row.getChildren().addAll(head, desc, metaRow(e));
 
@@ -655,7 +657,7 @@ public class RunnerDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(512);
+        desc.setMaxWidth(736);
 
         row.getChildren().addAll(head, desc, metaRow(e));
 
@@ -716,7 +718,7 @@ public class RunnerDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(512);
+        desc.setMaxWidth(736);
 
         row.getChildren().addAll(head, desc, metaRow(e));
 
@@ -847,7 +849,7 @@ public class RunnerDashboard {
         Label l = new Label(text);
         l.getStyleClass().add("label-muted");
         l.setWrapText(true);
-        l.setMaxWidth(512);
+        l.setMaxWidth(736);
         return l;
     }
 }

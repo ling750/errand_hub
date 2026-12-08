@@ -39,7 +39,9 @@ public class RequesterDashboard {
         this.user = user;
         buildSidebar();
         root.setCenter(new ScrollPane(content));
-        content.setPadding(new Insets(16));
+        // fuller gutters: the window is opened maximized and cards grow
+        // with it, so 24px sides keep the content off the sidebar edge
+        content.setPadding(new Insets(24));
         showMyErrands();
     }
 
@@ -437,7 +439,7 @@ public class RequesterDashboard {
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(512);
+        desc.setMaxWidth(736);
 
         row.getChildren().addAll(head, desc, metaRow(e));
 
@@ -740,7 +742,7 @@ public class RequesterDashboard {
         Label l = new Label(text);
         l.getStyleClass().add("label-muted");
         l.setWrapText(true);
-        l.setMaxWidth(512);
+        l.setMaxWidth(736);
         return l;
     }
 

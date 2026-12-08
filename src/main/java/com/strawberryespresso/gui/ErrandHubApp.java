@@ -12,8 +12,11 @@ import javafx.stage.Stage;
 
 /**
  * JavaFX shell for Campus Errand Hub. Owns the single shared
- * ErrandHubService instance and swaps the scene between login and the
- * role dashboards; all processing happens in the backend facade.
+ * ErrandHubService instance and ONE Scene whose root content is swapped
+ * between login and the role dashboards; the Stage (and its maximized /
+ * fullscreen state) survives every view change, so role switching never
+ * un-fullscreens the window. All processing happens in the backend
+ * facade.
  */
 public class ErrandHubApp extends Application {
 
@@ -22,6 +25,7 @@ public class ErrandHubApp extends Application {
     private ErrandHubService hub;
     private Stage stage;
     private User currentUser;
+    private Scene scene;
 
     /** Called by Main so both frontends share one service instance. */
     public static void launchGui(ErrandHubService hub) {
@@ -37,7 +41,11 @@ public class ErrandHubApp extends Application {
         stage.setTitle("Campus Errand Hub");
         stage.setMinWidth(820);
         stage.setMinHeight(560);
+        scene = buildScene();
+        installFullscreenShortcuts(scene);
         showLogin();
+        stage.setScene(scene);
+        stage.setMaximized(true);
         stage.show();
     }
 
@@ -67,7 +75,7 @@ public class ErrandHubApp extends Application {
     public void showLogin() {
         currentUser = null;
         LoginView login = new LoginView(this, hub);
-        stage.setScene(buildScene(login.getRoot()));
+        setSceneRoot(login.getRoot());
     }
 
     /** Shows the dashboard matching the logged-in user's active role. */
@@ -79,7 +87,7 @@ public class ErrandHubApp extends Application {
         } else {
             root = new RequesterDashboard(this, hub, user).getRoot();
         }
-        stage.setScene(buildScene(root));
+        setSceneRoot(root);
     }
 
     /** Returns the logged-in user, or null on the login screen. */
@@ -87,10 +95,31 @@ public class ErrandHubApp extends Application {
         return currentUser;
     }
 
-    private Scene buildScene(Pane root) {
-        BorderPane wrapper = new BorderPane(root);
-        Scene scene = new Scene(wrapper, 900, 600);
+    /**
+     * Swaps the single scene's root. Because the Scene object itself is
+     * never replaced, the Stage keeps its size and its maximized /
+     * fullscreen state across login, logout and role switches.
+     */
+    private void setSceneRoot(Pane root) {
+        scene.setRoot(new BorderPane(root));
+    }
+
+    private Scene buildScene() {
+        Scene scene = new Scene(new BorderPane(), 900, 600);
         scene.getStylesheets().add(getClass().getResource("/errandhub.css").toExternalForm());
         return scene;
+    }
+
+    /**
+     * F11 toggles true fullscreen (JavaFX still exits on Esc by default),
+     * a faster route than hunting for the window controls.
+     */
+    private void installFullscreenShortcuts(Scene scene) {
+        scene.setOnKeyPressed(ev -> {
+            if (ev.getCode() == javafx.scene.input.KeyCode.F11) {
+                stage.setFullScreen(!stage.isFullScreen());
+                ev.consume();
+            }
+        });
     }
 }

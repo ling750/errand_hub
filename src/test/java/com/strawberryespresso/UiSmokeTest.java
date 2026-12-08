@@ -23,7 +23,7 @@ import javafx.stage.Stage;
  * GUI smoke test for the warm-marketplace redesign (HL, 2026-12-07):
  * builds the login view and both dashboards with live data, verifies
  * the bundled font registered, the focus-stability rule (no size change
- * on :focused), the 544px fixed card width, and the chat bubble
+ * on :focused), the fluid card width (768px cap), and the chat bubble
  * alignment. Prints PASS/FAIL lines; exits non-zero on any failure.
  * Run: java --module-path <openjfx> --add-modules javafx.controls -cp target/classes UiSmokeTest
  */
@@ -132,13 +132,14 @@ public class UiSmokeTest extends Application {
         scene.getRoot().layout();
     }
 
-    /** Every .card must be exactly 544px wide (fixed-width rule). */
+    /** Cards are fluid with a 768px cap (fullscreen-friendly rule). */
     private void checkCardWidths(Scene scene) {
         int checked = 0;
         for (javafx.scene.Node n : findAll(scene.getRoot())) {
             if (n.getStyleClass().contains("card")) {
                 applyCss(scene);
-                check("card width 544 (" + ((Region) n).getWidth() + ")", ((Region) n).getWidth() == 544.0);
+                double w = ((Region) n).getWidth();
+                check("card width <= 768 (" + w + ")", w <= 768.0 && w > 0);
                 checked++;
             }
         }
