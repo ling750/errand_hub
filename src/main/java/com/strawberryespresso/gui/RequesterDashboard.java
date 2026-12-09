@@ -444,27 +444,31 @@ public class RequesterDashboard {
             roleLabel.setText(newName + " _ Requester");
         });
 
-        javafx.collections.ObservableList<RunnerProfileView.EarningRecord> records =
-                javafx.collections.FXCollections.observableArrayList();
+        // plain-array build (course rule: no JavaFX collections for object
+        // storage): count pass then fill pass over the posted errands
+        var posted = hub.myPostedErrands(user.getUserId());
+        RunnerProfileView.EarningRecord[] records = new RunnerProfileView.EarningRecord[posted.length];
         double totalSpent = 0.0;
+        int n = 0;
 
-        for (var e : hub.myPostedErrands(user.getUserId())) {
+        for (int i = 0; i < posted.length; i++) {
+            var e = posted[i];
             var p = hub.getPaymentForErrand(e.getErrandId());
             double amount = (p != null) ? p.getAmount() : e.getPayment();
             if (hub.isPaymentMarkedPaid(e.getErrandId())) {
                 totalSpent += amount;
             }
 
-            records.add(new RunnerProfileView.EarningRecord(
+            records[n++] = new RunnerProfileView.EarningRecord(
                     e.getErrandId(),
                     e.getDescription(),
                     e.isOnSite() ? e.getPickupLocation() + " (on-site)"
                             : e.getPickupLocation() + " -> " + e.getDropoffLocation(),
                     amount
-            ));
+            );
         }
 
-        profileView.configureAsRequester(totalSpent, records);
+        profileView.configureAsRequester(totalSpent, records, n);
         content.getChildren().add(profileView);
     }
     

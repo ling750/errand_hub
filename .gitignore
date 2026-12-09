@@ -13,7 +13,9 @@ ai_log.txt
 # Maven build output
 target/
 
-# ILMUcode internal
+# AI internal
 .ilmu/
 .ilmucode/
 data/sync_state.txt
+.gemeni/
+.agents/

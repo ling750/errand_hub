@@ -944,27 +944,35 @@ public class RunnerDashboard {
             roleLabel.setText(newName + " _ Runner");
         });
 
-        javafx.collections.ObservableList<RunnerProfileView.EarningRecord> records =
-                javafx.collections.FXCollections.observableArrayList();
+        // plain-array build (course rule: no JavaFX collections for object
+        // storage): count pass then fill pass over the assigned errands
+        var assigned = hub.myAssignedErrands(user.getUserId());
+        int paidCount = 0;
+        for (int i = 0; i < assigned.length; i++) {
+            if (hub.isPaymentMarkedPaid(assigned[i].getErrandId())) paidCount++;
+        }
+        RunnerProfileView.EarningRecord[] records = new RunnerProfileView.EarningRecord[paidCount];
         double totalEarnings = 0.0;
+        int n = 0;
 
-        for (var e : hub.myAssignedErrands(user.getUserId())) {
+        for (int i = 0; i < assigned.length; i++) {
+            var e = assigned[i];
             if (hub.isPaymentMarkedPaid(e.getErrandId())) {
                 var p = hub.getPaymentForErrand(e.getErrandId());
                 double amount = (p != null) ? p.getAmount() : e.getPayment();
                 totalEarnings += amount;
 
-                records.add(new RunnerProfileView.EarningRecord(
+                records[n++] = new RunnerProfileView.EarningRecord(
                         e.getErrandId(),
                         e.getDescription(),
                         e.isOnSite() ? e.getPickupLocation() + " (on-site)"
                                 : e.getPickupLocation() + " -> " + e.getDropoffLocation(),
                         amount
-                ));
+                );
             }
         }
 
-        profileView.updateEarnings(totalEarnings, records);
+        profileView.updateEarnings(totalEarnings, records, n);
         content.getChildren().add(profileView);
     }
 

@@ -1,11 +1,8 @@
 package com.strawberryespresso.gui;
 
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
@@ -33,9 +30,8 @@ public class RunnerProfileView extends VBox {
     private final Label completedCountLabel = new Label("0 Jobs");
 
     private final Label historyTitle = new Label("Earnings History");
-    private final TableView<EarningRecord> table = new TableView<>();
-    private final TableColumn<EarningRecord, String> amountCol = new TableColumn<>("Earned (RM)");
-    private final ObservableList<EarningRecord> historyData = FXCollections.observableArrayList();
+    private final Label amountHead = new Label("Earned (RM)");
+    private final VBox historyRows = new VBox(0);
 
     private String currentPhotoPath = null;
     private BiConsumer<String, String> onSaveCallback;
@@ -117,23 +113,8 @@ public class RunnerProfileView extends VBox {
 
         historyTitle.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #212529;");
 
-        table.setItems(historyData);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        VBox.setVgrow(table, Priority.ALWAYS);
-
-        TableColumn<EarningRecord, String> idCol = new TableColumn<>("Errand ID");
-        idCol.setCellValueFactory(new PropertyValueFactory<>("errandId"));
-
-        TableColumn<EarningRecord, String> taskCol = new TableColumn<>("Task");
-        taskCol.setCellValueFactory(new PropertyValueFactory<>("task"));
-
-        TableColumn<EarningRecord, String> routeCol = new TableColumn<>("Route");
-        routeCol.setCellValueFactory(new PropertyValueFactory<>("route"));
-
-        amountCol.setCellValueFactory(new PropertyValueFactory<>("amount"));
-
-        table.getColumns().addAll(idCol, taskCol, routeCol, amountCol);
-        historyCard.getChildren().addAll(historyTitle, table);
+        VBox.setVgrow(historyRows, Priority.ALWAYS);
+        historyCard.getChildren().addAll(historyTitle, historyRows);
 
         getChildren().addAll(pageTitle, profileCard, statsRow, historyCard);
     }
@@ -220,30 +201,66 @@ public class RunnerProfileView extends VBox {
         this.onSaveCallback = callback;
     }
 
-   public void configureAsRequester(double totalSpent, ObservableList<EarningRecord> records) {
+   public void configureAsRequester(double totalSpent, EarningRecord[] records, int count) {
         pageTitle.setText("Requester Profile");
         firstStatTitle.setText("TOTAL SPENT");
         secondStatTitle.setText("POSTED ERRANDS");
         historyTitle.setText("Spending History");
-        amountCol.setText("Spent (RM)");
+        amountHead.setText("Spent (RM)");
         totalEarningsLabel.setText(String.format("RM %.2f", totalSpent));
-        completedCountLabel.setText(records.size() + (records.size() == 1 ? " Job" : " Jobs"));
-        historyData.setAll(records);
+        completedCountLabel.setText(count + (count == 1 ? " Job" : " Jobs"));
+        renderHistory(records, count);
     }
-   
+
 public void setRunnerStats(double totalAmount, int jobCount) {
         totalEarningsLabel.setText(String.format("RM %.2f", totalAmount));
         completedCountLabel.setText(jobCount + (jobCount == 1 ? " Job" : " Jobs"));
     }
 
-    public void setHistory(ObservableList<EarningRecord> records) {
-        historyData.setAll(records);
-    }
-    
-    public void updateEarnings(double total, ObservableList<EarningRecord> records) {
+    public void updateEarnings(double total, EarningRecord[] records, int count) {
         totalEarningsLabel.setText(String.format("RM %.2f", total));
-        completedCountLabel.setText(records.size() + (records.size() == 1 ? " Job" : " Jobs"));
-        historyData.setAll(records);
+        completedCountLabel.setText(count + (count == 1 ? " Job" : " Jobs"));
+        renderHistory(records, count);
+    }
+
+    /**
+     * Rebuilds the history rows from a plain array (course rule: no JavaFX
+     * collections for storing objects). One hairline-separated row per
+     * record; an empty-state label when there is nothing to show.
+     */
+    private void renderHistory(EarningRecord[] records, int count) {
+        historyRows.getChildren().clear();
+        if (count == 0) {
+            Label empty = new Label("No completed errands yet.");
+            empty.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
+            historyRows.getChildren().add(empty);
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            EarningRecord r = records[i];
+            Label idLabel = new Label(r.getErrandId());
+            idLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #212529;");
+            Label amountLabel = new Label("RM " + r.getAmount());
+            amountLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #183a2d;");
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox head = new HBox(8, idLabel, spacer, amountLabel);
+            head.setAlignment(Pos.CENTER_LEFT);
+
+            Label taskLabel = new Label(r.getTask());
+            taskLabel.setWrapText(true);
+            taskLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #495057;");
+            Label routeLabel = new Label(r.getRoute());
+            routeLabel.setWrapText(true);
+            routeLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748b;");
+
+            VBox row = new VBox(4, head, taskLabel, routeLabel);
+            row.setPadding(new Insets(10, 0, 10, 0));
+            if (i > 0) {
+                row.setStyle("-fx-border-color: #e2e8f0 transparent transparent transparent;");
+            }
+            historyRows.getChildren().add(row);
+        }
     }
     
 private VBox createCard() {
