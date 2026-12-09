@@ -12,6 +12,7 @@ import com.strawberryespresso.model.Payment;
 import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.User;
+import com.strawberryespresso.model.WeeklyReport;
 
 /**
  * Facade over the controllers implementing the 10-step errand workflow with
@@ -30,6 +31,8 @@ public class ErrandHubService {
     private final PaymentController payments;
     private final MessageController messages;
     private final SavedController saved;
+    private final ReportStoreController reportStore;
+    private final ReportService reports;
     private final MatchingService matching;
     private final AIHelper ai;           // null when AI is unavailable (fallback mode)
     private final PlannerService planner;
@@ -47,6 +50,7 @@ public class ErrandHubService {
         payments = new PaymentController();
         messages = new MessageController();
         saved = new SavedController();
+        reportStore = new ReportStoreController();
         pullCloudMerges();
         bootstrapCloudPush();
         routes = new RouteService();
@@ -60,6 +64,16 @@ public class ErrandHubService {
         }
         ai = helper;
         planner = ai == null ? null : new PlannerService(ai, errands, routes);
+        reports = new ReportService(ai, errands, payments, ratings, users,
+                new ReportService.ReportStore() {
+                    public String[] loadLatestRecord(String runnerId) {
+                        return reportStore.loadLatestRecord(runnerId);
+                    }
+                    public void saveReport(String runnerId, String weekStart,
+                                           String signature, String[] txtLines, long stamp) {
+                        reportStore.saveReport(runnerId, weekStart, signature, txtLines, stamp);
+                    }
+                });
         location = new LocationService();
     }
 
@@ -92,6 +106,7 @@ public class ErrandHubService {
         mergeStore("ratings");
         mergeStore("payments");
         mergeStore("messages");
+        mergeStore("reports");
     }
 
     private void mergeStore(String store) {
@@ -115,6 +130,8 @@ public class ErrandHubService {
                 payments.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
             } else if ("messages".equals(store)) {
                 messages.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
+            } else if ("reports".equals(store)) {
+                reportStore.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
             }
             com.strawberryespresso.cloud.CloudSync.setStamp(store, cloud.ids[i], cloud.updated[i]);
             applied = true;
@@ -129,6 +146,7 @@ public class ErrandHubService {
         else if ("ratings".equals(store)) ratings.saveMerged();
         else if ("payments".equals(store)) payments.saveMerged();
         else if ("messages".equals(store)) messages.saveMerged();
+        else if ("reports".equals(store)) reportStore.saveMerged();
     }
 
     /**
@@ -146,6 +164,7 @@ public class ErrandHubService {
         ratings.syncAll();
         payments.syncAll();
         messages.syncAll();
+        reportStore.syncAll();
     }
 
     // ---- step 0: account management ----
@@ -729,6 +748,51 @@ public class ErrandHubService {
         Errand[] result = new Errand[n];
         for (int i = 0; i < n; i++) result[i] = temp[i];
         return result;
+    }
+
+    // ---- weekly runner performance reports ----
+
+    /**
+     * Generates (or re-serves, when nothing changed) the runner's weekly
+     * performance report: deterministic stats + AI narrative/tips, saved
+     * as reports/report_<id>_<weekStart>.txt (+ .html twin) and synced to
+     * the cloud "reports" store (one record per runner - the latest one).
+     * Returns the finished WeeklyReport.
+     */
+    public WeeklyReport generateWeeklyReport(String runnerId) throws BusinessRuleException {
+        User runner = users.findById(runnerId);
+        if (runner == null) throw new BusinessRuleException("Runner not found: " + runnerId);
+        if (!runner.isRunnerRoleActive()) {
+            throw new BusinessRuleException(
+                    "You are currently in Requester mode. Switch to Runner role to generate a runner report.");
+        }
+        return reports.generateWeeklyReport(runnerId, runner.getName());
+    }
+
+    /** True when the runner has a stored (latest) report to view. */
+    public boolean hasLatestReport(String runnerId) {
+        return reportStore.hasLatest(runnerId);
+    }
+
+    /** The stored report's weekStart ("2026-12-06"), or null when none. */
+    public String latestReportWeek(String runnerId) {
+        return reportStore.latestWeek(runnerId);
+    }
+
+    /**
+     * Loads the runner's stored latest report for viewing (no AI call,
+     * no regeneration); null when the runner has no report.
+     */
+    public WeeklyReport loadLatestReport(String runnerId) throws BusinessRuleException {
+        User runner = users.findById(runnerId);
+        if (runner == null) throw new BusinessRuleException("Runner not found: " + runnerId);
+        String[] record = reportStore.loadLatestRecord(runnerId);
+        if (record == null) return null;
+        WeeklyReport parsed = reports.viewStoredReport(runnerId, runner.getName(), record);
+        if (parsed == null) {
+            throw new BusinessRuleException("Stored report could not be read - generate it again.");
+        }
+        return parsed;
     }
 
     // ---- urgent flag ----

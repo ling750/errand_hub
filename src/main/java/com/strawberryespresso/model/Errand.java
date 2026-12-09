@@ -27,6 +27,9 @@ public class Errand {
     private double payment;       // agreed amount, simulated
     private String status;
     private boolean urgent;       // requester-flagged: needs immediate attention
+    private String completedAt;   // yyyy-MM-dd HH:mm when the runner completed it;
+                                  // empty for errands not yet completed (and for
+                                  // legacy completed rows created before this field)
 
     public Errand(String errandId, String requesterId, String category, String description,
                   String pickupLocation, String dropoffLocation, String deadline, double payment,
@@ -56,10 +59,15 @@ public class Errand {
     public double getPayment() { return payment; }
     public String getStatus() { return status; }
     public boolean isUrgent() { return urgent; }
+    /** Completion timestamp "yyyy-MM-dd HH:mm", or "" when unknown/not completed. */
+    public String getCompletedAt() { return completedAt == null ? "" : completedAt; }
 
     public void setRunnerId(String runnerId) { this.runnerId = runnerId; }
     public void setStatus(String status) { this.status = status; }
     public void setUrgent(boolean urgent) { this.urgent = urgent; }
+    public void setCompletedAt(String completedAt) {
+        this.completedAt = completedAt == null ? "" : completedAt;
+    }
 
     // cloud-sync merge support: rebuild a record from its stored line
     public void setCategory(String category) { this.category = category; }

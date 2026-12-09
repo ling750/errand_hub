@@ -48,7 +48,7 @@ The app opens in the **graphical interface (JavaFX)** by default. A text console
 
 **for other IDE, it follows a similar process as NetBeans, but you should have Maven installed beforehand**
 
-## Enabling AI features and cloud features
+## Enabling AI features and cloud features (Recommended)
 
 The app uses a large language model for two features: the Intelligent Errand Planner and the Smart Runner Matching explanations. Without a key, both fall back to built-in local logic and the app still fully works.
 
@@ -68,7 +68,9 @@ The app uses a large language model for two features: the Intelligent Errand Pla
 
 ## Weekly performance reports (AI)
 
-Runners can generate a weekly performance report from the **Generate report** button at the top right of **My jobs** (GUI) or menu item 9 in the console. One report per calendar week (Sunday–Saturday); generating again in the same week **refreshes** it, a new week creates a new one. Each report combines deterministic backend stats (earnings, completed errands, average rating, earnings by category, week-over-week deltas) with an AI-written narrative and coaching tips — the AI interprets the numbers, it never computes them. Reports are saved as `reports/report_<runnerId>_<weekStart>.txt` plus a styled `.html` twin that opens in any browser (charts and avatar are embedded, works offline). When cloud sync is enabled, report history syncs across machines like the rest of the data. Without an AI key the report still generates with built-in text marked `[offline mode]`.
+Runners can generate a weekly performance report from the **Generate report** button at the top right of **My jobs** (GUI) or menu item 9 in the console. The report covers the current calendar week (Sunday–Saturday). Each report combines deterministic backend stats (earnings, completed errands, average rating, earnings by category, week-over-week deltas) with an AI-written narrative and coaching tips — the AI interprets the numbers, it never computes them.
+
+Each runner keeps ONE report — the latest one. Generating again overwrites the previous report (files and cloud record). If nothing new was completed, paid or rated since the stored report, generation short-circuits: the stored report is shown as-is and the AI is not called again. **View latest report** (menu item 10 in the console) re-opens the stored report without generating. Reports are saved as `reports/report_<runnerId>_<weekStart>.txt` plus a styled `.html` twin that opens in any browser (charts and avatar are embedded, works offline); the generated report popup can open it directly. When cloud sync is enabled, the latest report syncs across machines like the rest of the data. Without an AI key the report still generates with built-in text marked `[offline mode]`.
 
 ## Project structure
 

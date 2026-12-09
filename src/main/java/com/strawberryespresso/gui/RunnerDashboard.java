@@ -9,6 +9,7 @@ import com.strawberryespresso.model.MatchResult;
 import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.User;
+import com.strawberryespresso.model.WeeklyReport;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
@@ -137,7 +138,17 @@ public class RunnerDashboard {
         }
 
         content.getChildren().clear();
-        content.getChildren().add(screenHeader("My jobs", jobs.length + " jobs"));
+        HBox assignedHeader = screenHeader("My jobs", jobs.length + " jobs");
+        assignedHeader.getChildren().add(reportSpacer());
+        if (hub.hasLatestReport(user.getUserId())) {
+            Button viewBtn = action("View latest report", ev -> viewLatestReport());
+            viewBtn.getStyleClass().add("button-soft");
+            assignedHeader.getChildren().add(viewBtn);
+        }
+        Button reportBtn = action("Generate report", ev -> generateReportPopup());
+        reportBtn.getStyleClass().add("button-soft");
+        assignedHeader.getChildren().add(reportBtn);
+        content.getChildren().add(assignedHeader);
         if (jobs.length == 0) {
             content.getChildren().add(emptyState("No jobs yet",
                     "Browse open errands to pick one up, or check the AI recommendations."));
@@ -764,8 +775,162 @@ public class RunnerDashboard {
         pager.getChildren().addAll(prev, pageLabel, next);
         return pager;
     }
-    private void showProfile(){
-        content.getChildren().clear();
+    // ---- weekly performance report (top-right of My jobs) ----
+
+    /** Stretchy spacer pushing the Generate report button to the right. */
+    private Region reportSpacer() {
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        return spacer;
+    }
+
+    /**
+     * Generates the week's report in a background Task (AI call can take
+     * seconds) and shows the result in a popup: scorecard, earnings-by-
+     * category bar chart, AI narrative + tips, week-over-week deltas and
+     * a link to open the saved HTML report. Same-week generation refreshes
+     * the existing report; a new calendar week creates a new one.
+     */
+    private void generateReportPopup() {
+        if (runningTask != null && runningTask.isRunning()) {
+            return; // one AI call at a time (same guard as the planner)
+        }
+
+        javafx.scene.control.Dialog<Void> waitDialog = new javafx.scene.control.Dialog<>();
+        waitDialog.setTitle("Weekly report");
+        if (getWindow() != null) {
+            waitDialog.initOwner(getWindow());
+        }
+        VBox waiting = new VBox(8);
+        waiting.getStyleClass().add("login-card");
+        Label working = new Label("Generating your weekly report...");
+        working.getStyleClass().add("label-muted");
+        waiting.getChildren().add(working);
+        waitDialog.getDialogPane().setContent(waiting);
+        waitDialog.getDialogPane().getStylesheets().add(
+                getClass().getResource("/errandhub.css").toExternalForm());
+        javafx.scene.control.ButtonType cancelType = javafx.scene.control.ButtonType.CANCEL;
+        waitDialog.getDialogPane().getButtonTypes().add(cancelType);
+        // result() becomes null when closed; the Task still finishes and
+        // simply does not open a second dialog
+        final boolean[] cancelled = {false};
+        final WeeklyReport[] result = new WeeklyReport[1]; // report when done
+        waitDialog.setOnCloseRequest(ev -> cancelled[0] = true);
+        final javafx.scene.control.Dialog<Void> waitRef = waitDialog;
+        final String runnerId = user.getUserId();
+
+        runningTask = new Task<Void>() {
+            @Override
+            protected Void call() {
+                try {
+                    result[0] = hub.generateWeeklyReport(runnerId);
+                } catch (Exception ex) {
+                    // Task.setOnFailed below shows the message on the FX thread
+                    throw new RuntimeException(ex);
+                }
+                javafx.application.Platform.runLater(waitRef::close);
+                return null;
+            }
+        };
+        runningTask.setOnFailed(ev -> javafx.application.Platform.runLater(() -> {
+            waitRef.close();
+            Throwable t = runningTask.getException();
+            DialogUtil.showBusinessRule(t instanceof BusinessRuleException
+                    ? (BusinessRuleException) t
+                    : new BusinessRuleException("Report generation failed: "
+                            + (t == null ? "unknown error" : t.getMessage())));
+        }));
+        new Thread(runningTask).start();
+        // blocks until the Task closes the wait dialog (or the user cancels);
+        // opening the report popup from HERE (not from inside runLater) keeps
+        // it out of nested event processing, which rendered blank before
+        waitDialog.showAndWait();
+        if (!cancelled[0] && result[0] != null) {
+            if (result[0].isUnchanged()) {
+                showNoChangesNotice();
+            } else {
+                // generation done: open the saved HTML twin straight away
+                openReportInBrowser(result[0]);
+            }
+            showAssigned(); // refresh so the "View latest report" button appears
+        }
+    }
+
+    /** Small notice when generation found no data changes and was stopped. */
+    private void showNoChangesNotice() {
+        javafx.scene.control.Dialog<Void> notice = new javafx.scene.control.Dialog<>();
+        notice.setTitle("Weekly report");
+        notice.setHeaderText("No changes detected. Generation stopped");
+        VBox body = new VBox(8);
+        body.getStyleClass().add("login-card");
+        Label text = new Label("Nothing new was completed, paid or rated since the "
+                + "stored report, so nothing was regenerated (no AI call).");
+        text.getStyleClass().add("label-muted");
+        text.setWrapText(true);
+        text.setMaxWidth(360);
+        body.getChildren().add(text);
+        notice.getDialogPane().setContent(body);
+        notice.getDialogPane().getStylesheets().add(
+                getClass().getResource("/errandhub.css").toExternalForm());
+        if (getWindow() != null) {
+            notice.initOwner(getWindow());
+        }
+        // Keep the notice open until the user dismisses it explicitly.
+        notice.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);
+        Button close = (Button) notice.getDialogPane().lookupButton(javafx.scene.control.ButtonType.CLOSE);
+        if (close != null) {
+            close.setDefaultButton(true);
+        }
+        notice.getDialogPane().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, ev -> {
+            if (ev.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                ev.consume();
+            }
+        });
+        notice.showAndWait(); // modal: blocks here until the user closes it
+    }
+
+    /**
+     * Opens the runner's stored latest report directly in the browser
+     * (no AI call, no regeneration) - for when they just want to look
+     * at it again.
+     */
+    private void viewLatestReport() {
+        try {
+            WeeklyReport r = hub.loadLatestReport(user.getUserId());
+            if (r != null) {
+                openReportInBrowser(r);
+            }
+        } catch (BusinessRuleException ex) {
+            DialogUtil.showBusinessRule(ex);
+        }
+    }
+
+    /** Opens the saved HTML report in the default browser (guarded). */
+    private void openReportInBrowser(WeeklyReport r) {
+        String path = com.strawberryespresso.fileio.TextFileUtil.resolve(
+                "reports/report_" + r.getRunnerId() + "_" + r.getWeekStart() + ".html");
+        try {
+            java.awt.Desktop desktop = java.awt.Desktop.getDesktop();
+            if (java.awt.Desktop.isDesktopSupported()
+                    && desktop.isSupported(java.awt.Desktop.Action.BROWSE)) {
+                desktop.browse(java.nio.file.Paths.get(path).toUri());
+                return;
+            }
+        } catch (Exception ignored) {
+            // fall through to the path message below
+        }
+        javafx.scene.control.Alert fallback = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.INFORMATION);
+        fallback.setTitle("Report saved");
+        fallback.setHeaderText("Open this file in your browser:");
+        fallback.setContentText(path);
+        fallback.initOwner(getWindow());
+        fallback.getDialogPane().getStylesheets().add(
+                getClass().getResource("/errandhub.css").toExternalForm());
+        fallback.show();
+    }
+
+    private void showProfile(){        content.getChildren().clear();
         double rating = hub.getRunnerAverageRating(user.getUserId());
         RunnerProfileView profileView = new RunnerProfileView(
                 user.getUserId(),

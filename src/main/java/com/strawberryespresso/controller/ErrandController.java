@@ -6,9 +6,11 @@ import com.strawberryespresso.model.Errand;
 
 /**
  * Manages errands in plain arrays (no Collections). Persists to errands.txt:
- * errandId|requesterId|runnerId|category|description|pickupLocation|dropoffLocation|deadline|payment|status|urgent
- * Every save also mirrors changed records to the cloud (CloudSync) so all
- * machines converge on the same errand history (last-write-wins).
+ * errandId|requesterId|runnerId|category|description|pickupLocation|dropoffLocation|deadline|payment|status|urgent|completedAt
+ * (completedAt is "yyyy-MM-dd HH:mm", empty unless Completed; legacy lines
+ * without fields 11/12 load fine). Every save also mirrors changed records
+ * to the cloud (CloudSync) so all machines converge on the same errand
+ * history (last-write-wins).
  */
 public class ErrandController {
 
@@ -137,6 +139,8 @@ public class ErrandController {
         if (e == null || !runnerId.equals(e.getRunnerId())) return false;
         if (!Errand.STATUS_ACCEPTED.equals(e.getStatus())) return false;
         e.setStatus(Errand.STATUS_COMPLETED);
+        e.setCompletedAt(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm")
+                .format(new java.util.Date()));
         save();
         return true;
     }
@@ -164,12 +168,13 @@ public class ErrandController {
             if (line.isEmpty()) continue;
             String[] f = TextFileUtil.splitFields(line);
             if (f.length < 10) continue;
-            // legacy lines without field 11 load as not urgent
+            // legacy lines without fields 11/12 load as not urgent, no completedAt
             boolean urgent = f.length >= 11 && "1".equals(f[10].trim());
             Errand e = new Errand(f[0], f[1], f[3], f[4], f[5], f[6], f[7],
                                   parsePayment(f[8]), urgent);
             e.setRunnerId(f[2]);
             e.setStatus(f[9]);
+            if (f.length >= 12) e.setCompletedAt(f[11].trim());
             errands[errandCount] = e;
             lineCache[errandCount] = line; // unchanged since last disk write
             errandCount++;
@@ -191,7 +196,7 @@ public class ErrandController {
                     e.getCategory(), e.getDescription(), e.getPickupLocation(),
                     e.getDropoffLocation(), e.getDeadline(),
                     String.valueOf(e.getPayment()), e.getStatus(),
-                    e.isUrgent() ? "1" : "0"});
+                    e.isUrgent() ? "1" : "0", e.getCompletedAt()});
             // stamp + push only records whose line actually changed
             if (lineCache[i] == null || !lineCache[i].equals(lines[i])) {
                 updated[i] = now;
@@ -213,6 +218,7 @@ public class ErrandController {
         String[] f = TextFileUtil.splitFields(line);
         if (f.length < 10) return;
         boolean urgent = f.length >= 11 && "1".equals(f[10].trim());
+        String completedAt = f.length >= 12 ? f[11].trim() : "";
         for (int i = 0; i < errandCount; i++) {
             if (errands[i].getErrandId().equals(id)) {
                 Errand e = errands[i];
@@ -225,6 +231,7 @@ public class ErrandController {
                 e.setPayment(parsePayment(f[8]));
                 e.setStatus(f[9]);
                 e.setUrgent(urgent);
+                e.setCompletedAt(completedAt);
                 lineCache[i] = line;
                 return;
             }
@@ -234,6 +241,7 @@ public class ErrandController {
                               parsePayment(f[8]), urgent);
         e.setRunnerId(f[2]);
         e.setStatus(f[9]);
+        e.setCompletedAt(completedAt);
         errands[errandCount] = e;
         lineCache[errandCount] = line;
         errandCount++;
@@ -254,7 +262,7 @@ public class ErrandController {
                 e.getCategory(), e.getDescription(), e.getPickupLocation(),
                 e.getDropoffLocation(), e.getDeadline(),
                 String.valueOf(e.getPayment()), e.getStatus(),
-                e.isUrgent() ? "1" : "0"});
+                e.isUrgent() ? "1" : "0", e.getCompletedAt()});
     }
 
     private double parsePayment(String s) {

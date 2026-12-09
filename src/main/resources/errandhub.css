@@ -620,3 +620,25 @@
     -fx-padding: 2 0 2 24;
     -fx-max-width: 768px;
 }
+
+/* ---- weekly performance report popup ---- */
+.report-scorecard {
+    -fx-background-color: #ffffff;
+    -fx-border-color: -hub-hairline;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 10 14 10 14;
+    -fx-min-width: 120px;
+}
+.report-bar {
+    -fx-background-color: -hub-primary;
+    -fx-background-radius: 6px;
+}
+.badge-new {
+    -fx-background-color: -hub-primary-tint;
+    -fx-text-fill: -hub-primary-deep;
+}
+.badge-refreshed {
+    -fx-background-color: #ffedd5;
+    -fx-text-fill: #9a3412;
+}

@@ -41,8 +41,10 @@ Note: legacy lines with a 7th `baseLocation` field are tolerated on load (extra 
 | payment | offered amount in RM |
 | status | `Pending` / `Accepted` / `Completed` / `Cancelled` — requester may cancel while Pending or Accepted (runner is cleared); payment and rating state live in payments.txt / ratings.txt |
 | urgent | `1`/`0` — requester-flagged as needing immediate attention (lines without this field load as `0`) |
+| completedAt | `yyyy-MM-dd HH:mm` when the runner completed the errand; empty unless Completed. Legacy completed rows without this field keep history but are excluded from weekly report buckets (lines without this field load as empty) |
 
 ## data/messages.txt — one line per chat message
+| completedAt | `yyyy-MM-dd HH:mm` when the runner completed the errand; empty unless Completed. Legacy completed rows without this field keep history but are excluded from weekly report buckets (lines without this field load as empty) |
 
 | Field | Meaning |
 |---|---|
@@ -97,4 +99,35 @@ nothing is written to this file.
 
 - **config.txt** — `API_KEY=...`, `API_ENDPOINT=...`, `MODEL=...`, optional `LOCATION_ENDPOINT=` (IP geolocation) and `ROUTE_ENDPOINT=` (OSRM routing server) overrides, and optional `FIREBASE_DB_URL=` / `FIREBASE_AUTH_SECRET=` for cloud sync (gitignored; real keys never committed; evaluators copy `config.example.txt`).
 - **ai_log.txt** — timestamped log of every AI prompt and reply shown to a user (appended, never cleared).
-- **reports/report_<userId>.txt** — generated runner earnings reports.
+
+### reports/ — generated weekly runner performance reports
+
+One pair per runner (the LATEST report only):
+`report_<runnerId>_<weekStart>.txt` (plain text, course-required) and
+`report_<runnerId>_<weekStart>.html` (styled, fully self-contained twin:
+inline CSS + SVG charts + base64 avatar, no external assets). Generating
+overwrites the pair — a new week deletes the previous week's files. If
+the week's underlying data has not changed since the stored report,
+regeneration re-serves it as-is (no AI call, no file rewrite).
+
+**Report contents:** scorecard (earnings paid, awaiting payment, errands
+completed, average rating), AI narrative + 3 coaching tips (marked
+`[AI-generated]`, or deterministic text marked `[offline mode]` when the
+AI service is down — the LLM never computes numbers, it only interprets
+the fact sheet the backend sends), earnings-by-category chart, the week's
+completed errands, ratings received, and week-over-week deltas against
+the previous week's stored report when one exists.
+
+### data/reports.txt — one line per runner: their latest weekly report (sync record)
+
+The store behind the files above; this record is what syncs across
+machines (cloud key `runnerId`, same last-write-wins merge as the data
+stores). ONE record per runner — a new generation replaces it.
+
+| Field | Meaning |
+|---|---|
+| runnerId | report owner (the record key — one record per runner) |
+| weekStart | `yyyy-MM-dd` of the report week's Sunday |
+| generatedAt | epoch millis of the last generation (last-write-wins stamp) |
+| signature | `;`-separated data summary `w=week;e=earnings;p=pending;c=completed;r=avgRating;n=ratingCount` — matching it short-circuits regeneration (no AI call) |
+| body | the full txt report, newlines escaped as `~`, `|` as `/` |

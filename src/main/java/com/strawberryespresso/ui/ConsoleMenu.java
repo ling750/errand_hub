@@ -139,7 +139,9 @@ public class ConsoleMenu {
         System.out.println("6. View my assigned errands");
         System.out.println("7. Chat with a requester about an errand");
         System.out.println("8. View my earnings");
-        System.out.println("9. Switch to Requester role");
+        System.out.println("9. Weekly performance report (AI)");
+        System.out.println("10. View latest report");
+        System.out.println("11. Switch to Requester role");
         System.out.println("0. Log out");
         int choice = readInt("Choose: ");
         switch (choice) {
@@ -151,10 +153,123 @@ public class ConsoleMenu {
             case 6 -> listErrands(hub.myAssignedErrands(currentUser.getUserId()));
             case 7 -> doChat(false);
             case 8 -> System.out.println("Total earnings: RM " + hub.myEarnings(currentUser.getUserId()));
-            case 9 -> doSwitchRole();
+            case 9 -> doWeeklyReport();
+            case 10 -> doViewLatestReport();
+            case 11 -> doSwitchRole();
             case 0 -> currentUser = null;
             default -> System.out.println("Unknown option.");
         }
+    }
+
+    /**
+     * Generates (or re-serves, when nothing changed) the runner's weekly
+     * performance report and prints it: scorecard, AI narrative + tips,
+     * category totals and the saved file paths (txt + html twin).
+     */
+    private void doWeeklyReport() {
+        try {
+            System.out.println("Generating your weekly report (AI)...");
+            com.strawberryespresso.model.WeeklyReport r =
+                    hub.generateWeeklyReport(currentUser.getUserId());
+            if (r.isUnchanged()) {
+                System.out.println();
+                System.out.println("No changes since your last report - showing it as-is "
+                        + "(no AI re-run).");
+            }
+            System.out.println();
+            System.out.println("=== Weekly report: " + r.getWeekStart() + " to "
+                    + r.getWeekEnd() + "  ["
+                    + (r.isUnchanged() ? "unchanged" : r.isRefreshed() ? "refreshed" : "new") + "]");
+            System.out.println("Earnings paid: "
+                    + com.strawberryespresso.model.WeeklyReport.money(r.getEarnings()));
+            System.out.println("Awaiting payment: "
+                    + com.strawberryespresso.model.WeeklyReport.money(r.getPendingAmount()));
+            System.out.println("Errands completed: " + r.getCompletedCount());
+            if (r.getRatingCount() > 0) {
+                System.out.printf("Average rating: %.1f/5 from %d rating(s)%n",
+                        r.getAvgRating(), r.getRatingCount());
+            }
+            System.out.println();
+            System.out.println("AI summary" + (r.isAiUsed() ? "" : " [offline mode]"));
+            System.out.println("  " + r.getNarrative());
+            System.out.println();
+            System.out.println("Coaching tips" + (r.isAiUsed() ? "" : " [offline mode]"));
+            for (int i = 0; i < r.getTips().length; i++) {
+                System.out.println("  " + (i + 1) + ". " + r.getTips()[i]);
+            }
+            System.out.println();
+            System.out.println("Earnings by category:");
+            if (r.getCategoryCount() == 0) {
+                System.out.println("  (none this week)");
+            }
+            for (int c = 0; c < r.getCategoryCount(); c++) {
+                System.out.println("  " + r.getCategories()[c] + ": "
+                        + com.strawberryespresso.model.WeeklyReport.money(r.getCategoryAmounts()[c])
+                        + " (" + r.getCategoryCounts()[c] + ")");
+            }
+            System.out.println();
+            System.out.println("Saved: reports/report_" + r.getRunnerId() + "_"
+                    + r.getWeekStart() + ".txt (+ .html)");
+        } catch (BusinessRuleException ex) {
+            System.out.println("[BusinessRuleException] " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Prints the runner's stored latest report without generating or
+     * calling the AI - for when they just want to look at it again.
+     */
+    private void doViewLatestReport() {
+        try {
+            if (!hub.hasLatestReport(currentUser.getUserId())) {
+                System.out.println("No report yet - generate one first (option 9).");
+                return;
+            }
+            System.out.println("Stored report for week " + hub.latestReportWeek(currentUser.getUserId())
+                    + ":");
+            com.strawberryespresso.model.WeeklyReport r =
+                    hub.loadLatestReport(currentUser.getUserId());
+            printReportSummary(r);
+        } catch (BusinessRuleException ex) {
+            System.out.println("[BusinessRuleException] " + ex.getMessage());
+        }
+    }
+
+    /** Shared scorecard + AI text + category printout for both report paths. */
+    private void printReportSummary(com.strawberryespresso.model.WeeklyReport r) {
+        System.out.println("=== Weekly report: " + r.getWeekStart() + " to "
+                + r.getWeekEnd() + "  ["
+                + (r.isUnchanged() ? "unchanged" : r.isRefreshed() ? "refreshed" : "new") + "]");
+        System.out.println("Earnings paid: "
+                + com.strawberryespresso.model.WeeklyReport.money(r.getEarnings()));
+        System.out.println("Awaiting payment: "
+                + com.strawberryespresso.model.WeeklyReport.money(r.getPendingAmount()));
+        System.out.println("Errands completed: " + r.getCompletedCount());
+        if (r.getRatingCount() > 0) {
+            System.out.printf("Average rating: %.1f/5 from %d rating(s)%n",
+                    r.getAvgRating(), r.getRatingCount());
+        }
+        System.out.println();
+        System.out.println("AI summary" + (r.isAiUsed() ? "" : " [offline mode]"));
+        System.out.println("  " + r.getNarrative());
+        System.out.println();
+        System.out.println("Coaching tips" + (r.isAiUsed() ? "" : " [offline mode]"));
+        for (int i = 0; i < r.getTips().length; i++) {
+            System.out.println("  " + (i + 1) + ". " + r.getTips()[i]);
+        }
+        System.out.println();
+        System.out.println("Earnings by category:");
+        if (r.getCategoryCount() == 0) {
+            System.out.println("  (none this week)");
+        }
+        for (int c = 0; c < r.getCategoryCount(); c++) {
+            System.out.println("  " + r.getCategories()[c] + ": "
+                    + com.strawberryespresso.model.WeeklyReport.money(r.getCategoryAmounts()[c])
+                    + " (" + r.getCategoryCounts()[c] + ")");
+        }
+        System.out.println();
+        System.out.println("Saved: reports/report_" + r.getRunnerId() + "_"
+                + r.getWeekStart() + ".txt (+ .html)");
     }
 
     /** Creates an errand from form input; validation errors are caught, not thrown. */

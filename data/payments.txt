@@ -5,3 +5,5 @@ E001|huiling|yihan|2.0|Paid
 E009|huiling|yihan|212.0|Paid
 E002|huiling|yihan|3.0|Paid
 E004|huiling|yihan|2.0|Paid
+E012|huiling|yihan|212.0|Paid
+E015|huiling|yihan|122.0|Paid
