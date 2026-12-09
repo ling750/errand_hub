@@ -48,7 +48,7 @@ The app opens in the **graphical interface (JavaFX)** by default. A text console
 
 **for other IDE, it follows a similar process as NetBeans, but you should have Maven installed beforehand**
 
-## Enabling AI features 
+## Enabling AI features and cloud features
 
 The app uses a large language model for two features: the Intelligent Errand Planner and the Smart Runner Matching explanations. Without a key, both fall back to built-in local logic and the app still fully works.
 
@@ -58,10 +58,17 @@ The app uses a large language model for two features: the Intelligent Errand Pla
    API_KEY=your_real_api_key_here
    API_ENDPOINT=https://your-api-endpoint/v1/chat
    ```
-3. Save the file and run the app. That's it — all AI requests go through the single `AIHelper` class, which reads this file at startup.
-4. Every AI reply is logged to `ai_log.txt` in the project folder.
+
+3. Do not edit FIREBASE_DB_URL, keep it as it is.
+
+4. Save the file and run the app. That's it — all AI requests go through the single `AIHelper` class, which reads this file at startup.
+5. Every AI reply is logged to `ai_log.txt` in the project folder.
 
 **Important:** never commit your real API key. `config.txt` is already in `.gitignore`, and evaluators should copy `config.example.txt` → `config.txt` and paste their own key.
+
+## Weekly performance reports (AI)
+
+Runners can generate a weekly performance report from the **Generate report** button at the top right of **My jobs** (GUI) or menu item 9 in the console. One report per calendar week (Sunday–Saturday); generating again in the same week **refreshes** it, a new week creates a new one. Each report combines deterministic backend stats (earnings, completed errands, average rating, earnings by category, week-over-week deltas) with an AI-written narrative and coaching tips — the AI interprets the numbers, it never computes them. Reports are saved as `reports/report_<runnerId>_<weekStart>.txt` plus a styled `.html` twin that opens in any browser (charts and avatar are embedded, works offline). When cloud sync is enabled, report history syncs across machines like the rest of the data. Without an AI key the report still generates with built-in text marked `[offline mode]`.
 
 ## Project structure
 
