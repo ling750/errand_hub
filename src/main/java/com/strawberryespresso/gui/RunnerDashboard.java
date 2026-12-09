@@ -170,11 +170,7 @@ public class RunnerDashboard {
     }
 
     private void animateContent() {
-        content.setOpacity(0.92);
-        FadeTransition ft = new FadeTransition(Duration.millis(150), content);
-        ft.setFromValue(0.92);
-        ft.setToValue(1.0);
-        ft.play();
+        HubMotion.enterView(content);
     }
 
     private String initialsOf(String name) {
@@ -212,14 +208,12 @@ public class RunnerDashboard {
         content.getChildren().clear();
         HBox assignedHeader = screenHeader("My jobs", jobs.length + " jobs", HubIcons.CLIPBOARD_LIST);
         assignedHeader.getChildren().add(reportSpacer());
-        if (hub.hasLatestReport(user.getUserId())) {
-            Button viewBtn = new Button("View latest report",
-                    HubIcons.icon(HubIcons.FILE_TEXT, 14, "#0f766e"));
-            viewBtn.setGraphicTextGap(6);
-            viewBtn.getStyleClass().add("button-soft");
-            viewBtn.setOnAction(ev -> viewLatestReport());
-            assignedHeader.getChildren().add(viewBtn);
-        }
+        Button viewBtn = new Button("View report",
+                HubIcons.icon(HubIcons.FILE_TEXT, 14, "#0f766e"));
+        viewBtn.setGraphicTextGap(6);
+        viewBtn.getStyleClass().add("button-soft");
+        viewBtn.setOnAction(ev -> viewLatestReport());
+        assignedHeader.getChildren().add(viewBtn);
         Button reportBtn = new Button("Generate report",
                 HubIcons.icon(HubIcons.BAR_CHART, 14, "#0f766e"));
         reportBtn.setGraphicTextGap(6);
@@ -263,6 +257,7 @@ public class RunnerDashboard {
         while (first < stages.length && counts[first] == 0) {
             first++;
         }
+        final Button[] tabButtons = new Button[stages.length];
         for (int i = 0; i < stages.length; i++) {
             final int index = i;
             Button tab = new Button(stages[i] + " (" + counts[i] + ")");
@@ -277,7 +272,12 @@ public class RunnerDashboard {
                 tab.getStyleClass().add("status-tab-active");
                 renderStatusPage(buckets[index], counts[index], hints[index]);
             });
+            tabButtons[i] = tab;
             tabs.getChildren().add(tab);
+        }
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            strip.getChildren().get(i).setOnMouseClicked(ev -> tabButtons[idx].fire());
         }
         content.getChildren().add(tabs);
 
@@ -308,7 +308,9 @@ public class RunnerDashboard {
             return;
         }
         for (int i = 0; i < count; i++) {
-            content.getChildren().add(jobRow(page[i]));
+            VBox card = jobRow(page[i]);
+            HubMotion.staggerIn(card, i);
+            content.getChildren().add(card);
         }
     }
 
@@ -338,6 +340,7 @@ public class RunnerDashboard {
                 HubIcons.icon(HubIcons.CPU, 15, "#0d9488"));
         working.setGraphicTextGap(8);
         working.getStyleClass().add("label-muted");
+        HubMotion.pulseLoading(working.getGraphic());
         content.getChildren().add(working);
 
         final long planToken = ++screenToken;
@@ -420,7 +423,9 @@ public class RunnerDashboard {
             if (i == 0 || assignment[i] != assignment[i - 1]) {
                 content.getChildren().add(actionHeader(plan, i, assignment[i]));
             }
-            content.getChildren().add(planRow(plan, i, myJobs));
+            VBox card = planRow(plan, i, myJobs);
+            HubMotion.staggerIn(card, i);
+            content.getChildren().add(card);
             if (i + 1 < plan.getErrandCount() && assignment[i + 1] != assignment[i]) {
                 content.getChildren().add(legLine(plan, i));
             }
@@ -597,6 +602,7 @@ public class RunnerDashboard {
                 HubIcons.icon(HubIcons.CPU, 15, "#0d9488"));
         working.setGraphicTextGap(8);
         working.getStyleClass().add("label-muted");
+        HubMotion.pulseLoading(working.getGraphic());
         content.getChildren().add(working);
 
         String runnerId = user.getUserId();
@@ -645,7 +651,9 @@ public class RunnerDashboard {
             return;
         }
         for (int i = 0; i < ranked.length; i++) {
-            content.getChildren().add(recommendRow(ranked[i], i + 1));
+            VBox card = recommendRow(ranked[i], i + 1);
+            HubMotion.staggerIn(card, i);
+            content.getChildren().add(card);
         }
         animateContent();
     }
@@ -990,11 +998,17 @@ public class RunnerDashboard {
     private void openReportInBrowser(WeeklyReport r) {
         String path = com.strawberryespresso.fileio.TextFileUtil.resolve(
                 "reports/report_" + r.getRunnerId() + "_" + r.getWeekStart() + ".html");
+        java.nio.file.Path filePath = java.nio.file.Paths.get(path);
+        if (!java.nio.file.Files.exists(filePath)) {
+            DialogUtil.showBusinessRule(new BusinessRuleException(
+                    "No HTML report file found yet. Click 'Generate report' first to create it."));
+            return;
+        }
         try {
             java.awt.Desktop desktop = java.awt.Desktop.getDesktop();
             if (java.awt.Desktop.isDesktopSupported()
                     && desktop.isSupported(java.awt.Desktop.Action.BROWSE)) {
-                desktop.browse(java.nio.file.Paths.get(path).toUri());
+                desktop.browse(filePath.toUri());
                 return;
             }
         } catch (Exception ignored) {

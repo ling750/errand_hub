@@ -170,11 +170,7 @@ public class RequesterDashboard {
     }
 
     private void animateContent() {
-        content.setOpacity(0.92);
-        FadeTransition ft = new FadeTransition(Duration.millis(150), content);
-        ft.setFromValue(0.92);
-        ft.setToValue(1.0);
-        ft.play();
+        HubMotion.enterView(content);
     }
 
     private void showMyErrands() {
@@ -255,6 +251,7 @@ public class RequesterDashboard {
                 }
             }
         }
+        final Button[] tabButtons = new Button[stages.length];
         for (int i = 0; i < stages.length; i++) {
             final int index = i;
             Button tab = new Button(stages[i] + " (" + counts[i] + ")");
@@ -270,8 +267,14 @@ public class RequesterDashboard {
                 tab.getStyleClass().add("status-tab-active");
                 renderStatusPage(buckets[index], counts[index], hints[index]);
             });
+            tabButtons[i] = tab;
             tabs.getChildren().add(tab);
         }
+        int needsActionTab = (nCompleted == 0 && nPaid > 0) ? 3 : 2;
+        ((HBox) strip.getChildren().get(0)).setOnMouseClicked(ev -> tabButtons[0].fire());
+        ((HBox) strip.getChildren().get(1)).setOnMouseClicked(ev -> tabButtons[1].fire());
+        ((HBox) strip.getChildren().get(2)).setOnMouseClicked(ev -> tabButtons[needsActionTab].fire());
+        ((HBox) strip.getChildren().get(3)).setOnMouseClicked(ev -> tabButtons[4].fire());
         content.getChildren().add(tabs);
 
         renderStatusPage(buckets[open], counts[open], hints[open]);
@@ -301,7 +304,9 @@ public class RequesterDashboard {
             return;
         }
         for (int i = 0; i < count; i++) {
-            content.getChildren().add(errandRow(page[i], true));
+            VBox card = errandRow(page[i], true);
+            HubMotion.staggerIn(card, i);
+            content.getChildren().add(card);
         }
     }
 

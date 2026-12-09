@@ -164,6 +164,11 @@
     -fx-padding: 10 14 10 14;
     -fx-max-width: Infinity;
     -fx-effect: -hub-shadow;
+    -fx-cursor: hand;
+}
+.summary-chip:hover {
+    -fx-border-color: -hub-primary;
+    -fx-effect: -hub-shadow-lift;
 }
 .summary-chip-value {
     -fx-font-family: -hub-font-display;
@@ -247,6 +252,10 @@
     -fx-padding: 16 18 16 18;
     -fx-max-width: 840px;
     -fx-effect: -hub-shadow;
+}
+.card:hover {
+    -fx-border-color: #cbd5e1;
+    -fx-effect: -hub-shadow-lift;
 }
 .card-highlight {
     -fx-background-color: -hub-surface;

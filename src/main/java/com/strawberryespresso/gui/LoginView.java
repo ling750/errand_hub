@@ -44,7 +44,9 @@ public class LoginView {
         root.getStyleClass().add("login-root");
         root.setAlignment(Pos.CENTER);
         root.getChildren().clear();
-        root.getChildren().add(buildRow(buildHero(), buildLoginCard()));
+        VBox card = buildLoginCard();
+        root.getChildren().add(buildRow(buildHero(), card));
+        HubMotion.swapCard(card, -10);
     }
 
     /** Left brand panel: full-bleed delivery photo with a teal gradient scrim and icon-led highlights. */
@@ -248,6 +250,7 @@ public class LoginView {
                 error, spacer, buttonRow);
 
         root.getChildren().add(buildRow(buildHero(), card));
+        HubMotion.swapCard(card, 10);
     }
 
     private HBox buildRow(StackPane hero, VBox card) {
