@@ -42,21 +42,23 @@ public class AvatarCropperDialog {
             return;
         }
 
+        double cropSize = 220.0;
         ImageView imageView = new ImageView(rawImage);
         imageView.setPreserveRatio(true);
-
-        double cropSize = 220.0;
-        if (rawImage.getWidth() < rawImage.getHeight()) {
-            imageView.setFitWidth(cropSize);
-        } else {
-            imageView.setFitHeight(cropSize);
-        }
+        imageView.setFitWidth(cropSize);
+        imageView.setFitHeight(cropSize);
 
         StackPane cropArea = new StackPane(imageView);
+        cropArea.setAlignment(Pos.CENTER);
         cropArea.setPrefSize(cropSize, cropSize);
         cropArea.setMaxSize(cropSize, cropSize);
-        cropArea.setClip(new Circle(cropSize / 2.0, cropSize / 2.0, cropSize / 2.0));
-        cropArea.setStyle("-fx-background-color: #1e293b;");
+        // Keep the circular crop mask centred on the pane even if it resizes.
+        Circle cropMask = new Circle(cropSize / 2.0, cropSize / 2.0, cropSize / 2.0);
+        cropMask.centerXProperty().bind(cropArea.widthProperty().divide(2));
+        cropMask.centerYProperty().bind(cropArea.heightProperty().divide(2));
+        cropMask.radiusProperty().bind(cropArea.widthProperty().divide(2));
+        cropArea.setClip(cropMask);
+        cropArea.getStyleClass().add("crop-area");
 
         final double[] dragAnchor = new double[2];
         imageView.setOnMousePressed(e -> {
@@ -74,11 +76,11 @@ public class AvatarCropperDialog {
         imageView.scaleYProperty().bind(zoomSlider.valueProperty());
 
         Button cancelBtn = new Button("Cancel");
-        cancelBtn.setStyle("-fx-background-color: #e2e8f0; -fx-text-fill: #334155; -fx-font-weight: bold; -fx-padding: 8 16; -fx-background-radius: 6;");
+        cancelBtn.getStyleClass().add("button-quiet");
         cancelBtn.setOnAction(e -> dialog.close());
 
-        Button applyBtn = new Button("Apply Photo");
-        applyBtn.setStyle("-fx-background-color: #183a2d; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16; -fx-background-radius: 6;");
+        Button applyBtn = new Button("Apply Photo", HubIcons.icon(HubIcons.CHECK_CIRCLE, 14, "#ffffff"));
+        applyBtn.setGraphicTextGap(6);
         applyBtn.setOnAction(e -> {
             try {
                 SnapshotParameters params = new SnapshotParameters();
@@ -113,15 +115,21 @@ public class AvatarCropperDialog {
         HBox btnRow = new HBox(10, cancelBtn, applyBtn);
         btnRow.setAlignment(Pos.CENTER);
 
-        Label hintLabel = new Label("Drag photo to center • Slide to zoom");
-        hintLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
+        Label hintLabel = new Label("Drag photo to center \u2022 Slide to zoom");
+        hintLabel.getStyleClass().add("label-muted");
 
-        VBox layout = new VBox(14, hintLabel, cropArea, zoomSlider, btnRow);
+        HBox zoomRow = new HBox(8, HubIcons.icon(HubIcons.ZOOM_IN, 16, "#475569"), zoomSlider);
+        zoomRow.setAlignment(Pos.CENTER);
+
+        VBox layout = new VBox(14, hintLabel, cropArea, zoomRow, btnRow);
         layout.setAlignment(Pos.CENTER);
         layout.setPadding(new Insets(20));
-        layout.setStyle("-fx-background-color: white;");
+        layout.getStyleClass().add("dialog-card");
 
-        dialog.setScene(new Scene(layout));
+        Scene scene = new Scene(layout);
+        scene.getStylesheets().add(
+                AvatarCropperDialog.class.getResource("/errandhub.css").toExternalForm());
+        dialog.setScene(scene);
         dialog.showAndWait();
     }
 

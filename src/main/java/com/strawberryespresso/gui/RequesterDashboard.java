@@ -5,19 +5,25 @@ import com.strawberryespresso.exception.BusinessRuleException;
 import com.strawberryespresso.exception.ErrandNotFoundException;
 import com.strawberryespresso.exception.InvalidInputException;
 import com.strawberryespresso.model.Errand;
-import com.strawberryespresso.model.PlannerSchedule;
 import com.strawberryespresso.model.Rating;
 import com.strawberryespresso.model.User;
 
+import javafx.animation.FadeTransition;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.layout.Region;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 /**
  * Requester dashboard: post errands, track their progress, pay and rate
@@ -30,19 +36,22 @@ public class RequesterDashboard {
     private final ErrandHubService hub;
     private final User user;
     private final BorderPane root = new BorderPane();
-    private final VBox content = new VBox(12);
-    private Label roleLabel;
-    private Button activeItem; // sidebar item of the current screen
+    private final VBox content = new VBox(14);
+    private Label sidebarNameLabel;
+    private StackPane sidebarAvatarBadge;
+    private Button activeItem;
+    private String selectedStage;
 
     public RequesterDashboard(ErrandHubApp app, ErrandHubService hub, User user) {
         this.app = app;
         this.hub = hub;
         this.user = user;
+        root.getStyleClass().add("role-requester");
         buildSidebar();
-        root.setCenter(new ScrollPane(content));
-        // fuller gutters: the window is opened maximized and cards grow
-        // with it, so 24px sides keep the content off the sidebar edge
-        content.setPadding(new Insets(24));
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        root.setCenter(scroll);
+        content.setPadding(new Insets(24, 28, 28, 28));
         showMyErrands();
     }
 
@@ -50,44 +59,97 @@ public class RequesterDashboard {
         return root;
     }
 
-    /** Left navigation; every item is wired to a real screen. */
+    /** Left navigation with signed-in identity block and vector icons. */
     private void buildSidebar() {
-        VBox sidebar = new VBox(8);
+        VBox sidebar = new VBox(6);
         sidebar.getStyleClass().add("sidebar");
 
+        HBox brandRow = new HBox(8, HubIcons.icon(HubIcons.PACKAGE, 18, "#99f6e4"));
         Label brand = new Label("Errand Hub");
         brand.getStyleClass().add("sidebar-brand");
-        roleLabel = new Label(user.getName() + " - Requester");
-        roleLabel.getStyleClass().add("sidebar-role");
-        sidebar.getChildren().addAll(brand, roleLabel);
+        brandRow.getChildren().add(brand);
+        brandRow.setAlignment(Pos.CENTER_LEFT);
+        VBox.setMargin(brandRow, new Insets(0, 0, 10, 4));
+
+        // Signed-in identity block
+        sidebarAvatarBadge = new StackPane();
+        sidebarAvatarBadge.getStyleClass().add("sidebar-avatar");
+
+        sidebarNameLabel = new Label(user.getName());
+        sidebarNameLabel.getStyleClass().add("sidebar-user-name");
+        Label rolePill = new Label("Requester");
+        rolePill.getStyleClass().add("sidebar-role");
+        VBox idText = new VBox(1, sidebarNameLabel, rolePill);
+        HBox identityCard = new HBox(10, refreshSidebarAvatar(), idText);
+        identityCard.getStyleClass().add("sidebar-identity");
+        identityCard.setAlignment(Pos.CENTER_LEFT);
+        VBox.setMargin(identityCard, new Insets(0, 0, 10, 0));
+
+        sidebar.getChildren().addAll(brandRow, identityCard);
+
         addSidebarHeading(sidebar, "MY ERRANDS");
-        activeItem = addItem(sidebar, "My errands", () -> {
-            selectedStage = null; // sidebar re-entry opens the default tab
+        activeItem = addItem(sidebar, "My errands", HubIcons.CLIPBOARD_LIST, () -> {
+            selectedStage = null;
             showMyErrands();
         });
-        addItem(sidebar, "Post errands", this::showPostForm);
+        setActiveSidebarItem(activeItem);
+        addItem(sidebar, "Post errands", HubIcons.PLUS_CIRCLE, this::showPostForm);
+
         addSidebarHeading(sidebar, "ACCOUNT");
-        addItem(sidebar, "Profile", this::showProfile);
-        addItem(sidebar, "Switch to Runner", () -> switchRole());
-        sidebar.getChildren().add(new Region());
-        VBox.setVgrow(sidebar.getChildren().get(sidebar.getChildren().size() - 1),
-                javafx.scene.layout.Priority.ALWAYS);
-        addItem(sidebar, "Log out", () -> app.showLogin());
+        addItem(sidebar, "Profile", HubIcons.USER, this::showProfile);
+        addItem(sidebar, "Switch to Runner", HubIcons.ARROW_LEFT_RIGHT, this::switchRole);
+
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        sidebar.getChildren().add(spacer);
+
+        Button logout = new Button("Log out", HubIcons.icon(HubIcons.LOG_OUT, 15, "#fecaca"));
+        logout.setGraphicTextGap(10);
+        logout.getStyleClass().add("sidebar-logout");
+        logout.setOnAction(e -> app.showLogin());
+        sidebar.getChildren().add(logout);
 
         root.setLeft(sidebar);
     }
 
-    /** Small caps group label in the sidebar. */
+    /** Rebuilds the sidebar avatar from the current photo, falling back to initials. */
+    private StackPane refreshSidebarAvatar() {
+        sidebarAvatarBadge.getChildren().clear();
+        String photoPath = user.getPhotoPath();
+        boolean photoLoaded = false;
+        if (photoPath != null && !photoPath.isBlank()) {
+            try {
+                javafx.scene.image.Image img = new javafx.scene.image.Image(photoPath, true);
+                if (!img.isError()) {
+                    javafx.scene.image.ImageView avatar = new javafx.scene.image.ImageView(img);
+                    avatar.setFitWidth(34);
+                    avatar.setFitHeight(34);
+                    avatar.setPreserveRatio(false);
+                    avatar.setClip(new javafx.scene.shape.Circle(17, 17, 17));
+                    sidebarAvatarBadge.getChildren().add(avatar);
+                    photoLoaded = true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (!photoLoaded) {
+            Label initials = new Label(initialsOf(user.getName()));
+            initials.getStyleClass().add("sidebar-avatar-text");
+            sidebarAvatarBadge.getChildren().add(initials);
+        }
+        return sidebarAvatarBadge;
+    }
+
     private void addSidebarHeading(VBox sidebar, String text) {
         Label heading = new Label(text);
         heading.getStyleClass().add("sidebar-group");
-        VBox.setMargin(heading, new Insets(12, 0, 0, 0));
+        VBox.setMargin(heading, new Insets(8, 0, 2, 0));
         sidebar.getChildren().add(heading);
     }
 
-    /** One nav item; remembers it so the active screen can be highlighted. */
-    private Button addItem(VBox sidebar, String text, Runnable action) {
-        Button item = new Button(text);
+    private Button addItem(VBox sidebar, String text, String iconPath, Runnable action) {
+        Button item = new Button(text, HubIcons.icon(iconPath, 16, "#e2e8f0"));
+        item.setGraphicTextGap(10);
         item.getStyleClass().add("sidebar-item");
         item.setOnAction(e -> {
             setActiveSidebarItem(item);
@@ -97,30 +159,27 @@ public class RequesterDashboard {
         return item;
     }
 
-    /** Colour-only highlight of the current screen (no size change). */
     private void setActiveSidebarItem(Button item) {
         if (activeItem != null) {
             activeItem.getStyleClass().remove("sidebar-item-active");
         }
-        if (item != null && !item.getStyleClass().contains("sidebar-item-active")) {
-            item.getStyleClass().add("sidebar-item-active");
-        }
         activeItem = item;
+        if (activeItem != null && !activeItem.getStyleClass().contains("sidebar-item-active")) {
+            activeItem.getStyleClass().add("sidebar-item-active");
+        }
     }
 
-    /** My errands as one page per lifecycle stage: chip tabs under the
-     *  header pick the stage, and the page lists only that stage's
-     *  errands. The default tab is the first stage that has errands
-     *  (active work first), unless a tab was already chosen - actions
-     *  refresh the page but keep the user on their tab. Actions stay
-     *  gated by status exactly as before (the card buttons decide
-     *  themselves). */
-    private String selectedStage; // null = default (first non-empty)
+    private void animateContent() {
+        content.setOpacity(0.92);
+        FadeTransition ft = new FadeTransition(Duration.millis(150), content);
+        ft.setFromValue(0.92);
+        ft.setToValue(1.0);
+        ft.play();
+    }
 
     private void showMyErrands() {
         Errand[] errands = hub.myPostedErrands(user.getUserId());
 
-        // plain-array buckets by lifecycle stage (course rule: no Collections)
         Errand[] pending = new Errand[errands.length];
         Errand[] accepted = new Errand[errands.length];
         Errand[] completed = new Errand[errands.length];
@@ -139,21 +198,36 @@ public class RequesterDashboard {
             } else if (isFullyClosed(e)) {
                 rated[nRated++] = e;
             } else if (hub.isPaymentMarkedPaid(e.getErrandId())) {
-                paid[nPaid++] = e; // paid but not yet rated: rating still due
+                paid[nPaid++] = e;
             } else {
                 completed[nCompleted++] = e;
             }
         }
 
         content.getChildren().clear();
-        content.getChildren().add(screenHeader("My errands", errands.length + " posted"));
+        content.getChildren().add(screenHeader("My errands", errands.length + " posted", HubIcons.CLIPBOARD_LIST));
         if (errands.length == 0) {
             content.getChildren().add(emptyState("Nothing posted yet",
                     "Post your first errand and a nearby runner will pick it up."));
+            animateContent();
             return;
         }
 
-        // tab bar: one page per stage; the first non-empty stage opens
+        // Compact 4-column equal-width overview strip
+        GridPane strip = new GridPane();
+        strip.setHgap(12);
+        strip.getStyleClass().add("summary-strip");
+        for (int c = 0; c < 4; c++) {
+            ColumnConstraints col = new ColumnConstraints();
+            col.setPercentWidth(25.0);
+            strip.getColumnConstraints().add(col);
+        }
+        strip.add(summaryChip("Pending", nPending, HubIcons.CLOCK, "#d97706"), 0, 0);
+        strip.add(summaryChip("Active", nAccepted, HubIcons.TRUCK, "#2563eb"), 1, 0);
+        strip.add(summaryChip("Needs action", nCompleted + nPaid, HubIcons.WALLET, "#0d9488"), 2, 0);
+        strip.add(summaryChip("Closed", nRated, HubIcons.CHECK_CIRCLE, "#0f766e"), 3, 0);
+        content.getChildren().add(strip);
+
         HBox tabs = new HBox(8);
         tabs.getStyleClass().add("status-tabs");
         final String[] stages = {"Pending", "Accepted", "Completed", "Paid", "Rated", "Cancelled"};
@@ -170,8 +244,6 @@ public class RequesterDashboard {
         while (first < stages.length && counts[first] == 0) {
             first++;
         }
-        // restore the user's chosen tab across refreshes; fall back to the
-        // default when none was picked or its bucket emptied out
         int open = first;
         if (selectedStage != null) {
             for (int i = 0; i < stages.length; i++) {
@@ -203,11 +275,23 @@ public class RequesterDashboard {
         content.getChildren().add(tabs);
 
         renderStatusPage(buckets[open], counts[open], hints[open]);
+        animateContent();
     }
 
-    /** Renders one status page below the tab bar. */
+    private HBox summaryChip(String labelText, int value, String iconPath, String colorHex) {
+        Label val = new Label(String.valueOf(value));
+        val.getStyleClass().add("summary-chip-value");
+        Label lbl = new Label(labelText);
+        lbl.getStyleClass().add("summary-chip-label");
+        VBox text = new VBox(1, val, lbl);
+        HBox chip = new HBox(10, HubIcons.icon(iconPath, 18, colorHex), text);
+        chip.setAlignment(Pos.CENTER_LEFT);
+        chip.setMaxWidth(Double.MAX_VALUE);
+        chip.getStyleClass().add("summary-chip");
+        return chip;
+    }
+
     private void renderStatusPage(Errand[] page, int count, String hint) {
-        // drop previous page cards, keep header + tab bar
         content.getChildren().removeIf(
                 node -> node.getStyleClass().contains("card")
                         || node.getStyleClass().contains("empty-state"));
@@ -221,31 +305,24 @@ public class RequesterDashboard {
         }
     }
 
-    /** A completed errand is "closed" once payment is marked paid AND the
-     *  runner is rated (the end of the requester's sequential flow). */
     private boolean isFullyClosed(Errand e) {
         return Errand.STATUS_COMPLETED.equals(e.getStatus())
                 && hub.isPaymentMarkedPaid(e.getErrandId())
                 && hub.isRated(e.getErrandId());
     }
 
-    /**
-     * Multi-errand entry form: rows of errands to post in one batch.
-     * Rows are kept in plain parallel arrays (course rule: no Collections);
-     * posting submits every complete row, reporting per-row results.
-     */
+    /** Multi-errand batch entry form with 2-column responsive cards. */
     private void showPostForm() {
         content.getChildren().clear();
-        content.getChildren().add(screenHeader("Post errands", "up to 10 per batch"));
+        content.getChildren().add(screenHeader("Post errands", "up to 10 per batch", HubIcons.PLUS_CIRCLE));
         Label hint = muted("Add as many errands as you need, then post them together. "
                 + "Runners can organise accepted errands into one route with their planner.");
         content.getChildren().add(hint);
 
         final int MAX_ROWS = 10;
-        final VBox rowsBox = new VBox(6);
+        final VBox rowsBox = new VBox(12);
         final ErrandEntryRow[] rows = new ErrandEntryRow[MAX_ROWS];
         final int[] rowCount = {0};
-        final Label[] postedSummary = {null};
 
         final Runnable render = () -> {
             rowsBox.getChildren().clear();
@@ -259,7 +336,6 @@ public class RequesterDashboard {
             }
             final int index = rowCount[0];
             rows[index] = new ErrandEntryRow(index + 1, () -> {
-                // remove this row and shift the rest left
                 for (int j = index; j < rowCount[0] - 1; j++) {
                     rows[j] = rows[j + 1];
                     rows[j].renumber(j + 1);
@@ -272,9 +348,10 @@ public class RequesterDashboard {
             render.run();
         };
 
-        addRow.run(); // always start with one row
+        addRow.run();
 
-        Button add = new Button("Add another errand");
+        Button add = new Button("Add another errand", HubIcons.icon(HubIcons.PLUS_CIRCLE, 15, "#0f2926"));
+        add.setGraphicTextGap(6);
         add.getStyleClass().add("button-quiet");
         add.setOnAction(ev -> addRow.run());
 
@@ -282,14 +359,14 @@ public class RequesterDashboard {
         error.getStyleClass().add("label-error");
         error.setManaged(false);
 
-        Button post = new Button("Post all errands");
+        Button post = new Button("Post all errands", HubIcons.icon(HubIcons.CHECK_CIRCLE, 15, "#ffffff"));
+        post.setGraphicTextGap(6);
         post.setOnAction(ev -> {
             String[] failures = new String[rowCount[0]];
             int failureCount = 0;
             int okCount = 0;
             for (int i = 0; i < rowCount[0]; i++) {
                 try {
-                    // the data file is line-based: collapse newlines to spaces
                     String desc = rows[i].description.getText().trim().replaceAll("\\s+", " ");
                     hub.createErrand(user.getUserId(), rows[i].category.getText().trim(),
                             desc, rows[i].pickupValue[0],
@@ -317,14 +394,14 @@ public class RequesterDashboard {
             }
         });
 
-        HBox buttonRow = new HBox(8);
-        buttonRow.getChildren().addAll(add, post);
+        HBox buttonRow = new HBox(10, add, post);
         content.getChildren().addAll(rowsBox, error, buttonRow);
+        animateContent();
     }
 
-    /** One editable row of the batch-entry form; fields are package-visible to the owner. */
+    /** One editable batch card in a clean 2-column grid. */
     private static final class ErrandEntryRow {
-        final VBox root = new VBox(4);
+        final VBox root = new VBox(10);
         final TextField category = new TextField();
         final javafx.scene.control.TextArea description = new javafx.scene.control.TextArea();
         final String[] pickupValue = {null};
@@ -335,82 +412,85 @@ public class RequesterDashboard {
         final javafx.scene.control.CheckBox urgent = new javafx.scene.control.CheckBox(
                 "Urgent - needs immediate attention");
         private final Label number;
-        private final Runnable onRemove;
 
         ErrandEntryRow(int index, Runnable onRemove) {
-            this.onRemove = onRemove;
-            this.number = new Label("Errand " + index);
-            number.getStyleClass().add("label-muted");
+            this.number = new Label("Errand #" + index);
+            number.getStyleClass().add("label-rowhead");
 
             category.setPromptText("e.g. Parcel pickup");
             category.getStyleClass().add("field");
-            // 25-char cap with a live counter that turns red from 20 chars
-            category.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
-                String newText = change.getControlNewText();
-                if (newText.length() <= 25) {
-                    return change;
-                }
-                return null;
-            }));
+            category.setTextFormatter(new javafx.scene.control.TextFormatter<>(change ->
+                    change.getControlNewText().length() <= 25 ? change : null));
 
-            description.setPromptText("e.g. Collect parcel at UM Central, deliver to KK12. "
-                    + "Any details the runner should know.");
+            description.setPromptText("e.g. Collect parcel at UM Central, deliver to KK12.");
             description.getStyleClass().add("text-area");
             description.setWrapText(true);
-            // compact box: 2 rows (JavaFX auto-grows text areas otherwise)
             description.setPrefRowCount(2);
-            // 300-char cap with a live counter that turns red from 250 chars
-            description.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
-                String newText = change.getControlNewText();
-                if (newText.length() <= 300) {
-                    return change;
-                }
-                return null;
-            }));
+            description.setTextFormatter(new javafx.scene.control.TextFormatter<>(change ->
+                    change.getControlNewText().length() <= 300 ? change : null));
+
             date.setPromptText("Date");
             date.getStyleClass().add("field");
-            date.setPrefWidth(152);
+            date.setPrefWidth(156);
+
             payment.setPromptText("1-500");
             payment.getStyleClass().add("field");
-            // only digits, one dot, 2 decimals - the facade still re-validates
-            payment.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
-                String newText = change.getControlNewText();
-                if (newText.matches("\\d{0,3}(\\.\\d{0,2})?")) {
-                    return change;
-                }
-                return null;
-            }));
+            payment.setTextFormatter(new javafx.scene.control.TextFormatter<>(change ->
+                    change.getControlNewText().matches("\\d{0,3}(\\.\\d{0,2})?") ? change : null));
+
             javafx.scene.control.MenuButton pickup = Picker.landmarkPicker("Choose landmark",
                     value -> pickupValue[0] = value);
-            pickup.getStyleClass().add("field");
+            pickup.setMaxWidth(Double.MAX_VALUE);
             javafx.scene.control.MenuButton dropoff = Picker.landmarkPickerWithSame("Choose landmark",
                     value -> dropoffValue[0] = value);
-            dropoff.getStyleClass().add("field");
+            dropoff.setMaxWidth(Double.MAX_VALUE);
 
-            Button remove = new Button("Remove");
-            remove.getStyleClass().add("button-quiet");
+            Button remove = new Button("Remove", HubIcons.icon(HubIcons.TRASH, 14, "#b91c1c"));
+            remove.setGraphicTextGap(5);
+            remove.getStyleClass().add("button-danger-quiet");
             remove.setOnAction(ev -> onRemove.run());
 
-            HBox deadlineRow = new HBox(8);
-            deadlineRow.getChildren().addAll(date, time.getRoot());
+            Region headSpacer = new Region();
+            HBox.setHgrow(headSpacer, Priority.ALWAYS);
+            HBox cardHead = new HBox(8, HubIcons.icon(HubIcons.PACKAGE, 16, "#0d9488"), number, headSpacer, remove);
+            cardHead.setAlignment(Pos.CENTER_LEFT);
 
-            root.getStyleClass().add("errand-row");
-            root.getChildren().addAll(number,
-                    countedFieldGroup("Category", category, 20, 25),
-                    countedFieldGroup("Description", description, 250, 300),
-                    fieldGroup("Pickup location", pickup),
-                    fieldGroup("Drop-off location", dropoff),
-                    fieldGroup("Deadline", deadlineRow),
-                    fieldGroup("Payment (RM 1-500)", payment),
-                    urgent, remove);
+            GridPane grid = new GridPane();
+            grid.setHgap(16);
+            grid.setVgap(10);
+            ColumnConstraints col1 = new ColumnConstraints();
+            col1.setPercentWidth(58);
+            ColumnConstraints col2 = new ColumnConstraints();
+            col2.setPercentWidth(42);
+            grid.getColumnConstraints().addAll(col1, col2);
+
+            grid.add(countedFieldGroup("Category", category, 20, 25), 0, 0);
+            grid.add(fieldGroup("Payment (RM 1-500)", payment), 1, 0);
+
+            VBox descGroup = countedFieldGroup("Description", description, 250, 300);
+            GridPane.setColumnSpan(descGroup, 2);
+            grid.add(descGroup, 0, 1);
+
+            grid.add(fieldGroup("Pickup location", pickup), 0, 2);
+            grid.add(fieldGroup("Drop-off location", dropoff), 1, 2);
+
+            HBox deadlineRow = new HBox(10, date, time.getRoot());
+            deadlineRow.setAlignment(Pos.CENTER_LEFT);
+            grid.add(fieldGroup("Deadline", deadlineRow), 0, 3);
+
+            VBox urgentBox = new VBox(urgent);
+            urgentBox.setAlignment(Pos.BOTTOM_LEFT);
+            urgentBox.setPadding(new Insets(18, 0, 6, 0));
+            grid.add(urgentBox, 1, 3);
+
+            root.getStyleClass().add("card-batch");
+            root.getChildren().addAll(cardHead, grid);
         }
 
-        /** Updates the label after rows shift left on removal. */
         void renumber(int index) {
-            number.setText("Errand " + index);
+            number.setText("Errand #" + index);
         }
 
-        /** Deadline as yyyy-MM-dd HH:mm; null when no date chosen yet. */
         String deadlineText() {
             if (date.getValue() == null) {
                 return null;
@@ -418,7 +498,6 @@ public class RequesterDashboard {
             return date.getValue() + " " + time.timeText();
         }
 
-        /** Parses the payment field; -1 lets the facade reject it with its message. */
         double parsePayment() {
             try {
                 return Double.parseDouble(payment.getText().trim());
@@ -428,7 +507,7 @@ public class RequesterDashboard {
         }
     }
 
-   private void showProfile() {
+    private void showProfile() {
         content.getChildren().clear();
 
         double rating = hub.getRunnerAverageRating(user.getUserId());
@@ -441,11 +520,12 @@ public class RequesterDashboard {
 
         profileView.setOnSaveProfile((newName, newPhotoPath) -> {
             hub.updateProfile(user.getUserId(), newName, newPhotoPath);
-            roleLabel.setText(newName + " _ Requester");
+            user.setName(newName);
+            user.setPhotoPath(newPhotoPath);
+            sidebarNameLabel.setText(newName);
+            refreshSidebarAvatar();
         });
 
-        // plain-array build (course rule: no JavaFX collections for object
-        // storage): count pass then fill pass over the posted errands
         var posted = hub.myPostedErrands(user.getUserId());
         RunnerProfileView.EarningRecord[] records = new RunnerProfileView.EarningRecord[posted.length];
         double totalSpent = 0.0;
@@ -458,7 +538,6 @@ public class RequesterDashboard {
             if (hub.isPaymentMarkedPaid(e.getErrandId())) {
                 totalSpent += amount;
             }
-
             records[n++] = new RunnerProfileView.EarningRecord(
                     e.getErrandId(),
                     e.getDescription(),
@@ -470,9 +549,9 @@ public class RequesterDashboard {
 
         profileView.configureAsRequester(totalSpent, records, n);
         content.getChildren().add(profileView);
+        animateContent();
     }
-    
-    /** Role switch via the facade's polymorphic swap; refreshes the scene. */
+
     private void switchRole() {
         try {
             User swapped = hub.switchRole(user.getUserId());
@@ -482,48 +561,45 @@ public class RequesterDashboard {
         }
     }
 
-    // --- shared row rendering -------------------------------------------------
-
-    /**
-     * One errand as a card: id + status badge + price at the top, the
-     * description as the card's title, route/deadline/runner as meta dots,
-     * and the one action the current status allows. Nothing dead, nothing
-     * premature.
-     */
+    /** Redesigned errand card with category/status/route icons and semantic actions. */
     private VBox errandRow(Errand e, boolean requesterActions) {
-        VBox row = new VBox(8);
+        VBox row = new VBox(10);
         row.getStyleClass().add("card");
 
         HBox head = new HBox(8);
+        head.setAlignment(Pos.CENTER_LEFT);
         Label id = new Label(e.getErrandId());
         id.getStyleClass().add("label-rowhead");
-        Label chip = new Label(e.getCategory());
+        Label chip = new Label(e.getCategory(),
+                HubIcons.forCategory(e.getCategory(), 13, "#334155"));
+        chip.setGraphicTextGap(5);
         chip.getStyleClass().add("chip-category");
         Label badge = statusBadge(e.getStatus());
         Label urgent = urgentBadge(e);
         Region spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        HBox.setHgrow(spacer, Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
         head.getChildren().addAll(id, chip, badge, urgent, spacer, pay);
 
-        Label desc = new Label(e.getCategory() + " - " + e.getDescription());
+        Label desc = new Label(e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
-        desc.setMaxWidth(736);
+        desc.setMaxWidth(790);
 
         row.getChildren().addAll(head, desc, metaRow(e));
 
         if (requesterActions) {
-            // status message on its own row; every button sits together in
-            // one bottom-left row so they align across cards
             String s = e.getStatus();
             Button primary = null;
             Label message = null;
             if (Errand.STATUS_ACCEPTED.equals(s)) {
                 message = muted("Accepted by " + e.getRunnerId()
                         + " - waiting for the runner to complete it.");
-                primary = action("Cancel errand", ev -> {
+                primary = new Button("Cancel errand", HubIcons.icon(HubIcons.TRASH, 14, "#b91c1c"));
+                primary.setGraphicTextGap(6);
+                primary.getStyleClass().add("button-danger-quiet");
+                primary.setOnAction(ev -> {
                     try {
                         hub.cancelErrand(user.getUserId(), e.getErrandId());
                         showMyErrands();
@@ -532,9 +608,11 @@ public class RequesterDashboard {
                     }
                 });
             } else if (Errand.STATUS_PENDING.equals(s)) {
-                // not accepted yet: the requester can withdraw it
                 message = muted("Waiting for a runner to accept.");
-                primary = action("Cancel errand", ev -> {
+                primary = new Button("Cancel errand", HubIcons.icon(HubIcons.TRASH, 14, "#b91c1c"));
+                primary.setGraphicTextGap(6);
+                primary.getStyleClass().add("button-danger-quiet");
+                primary.setOnAction(ev -> {
                     try {
                         hub.cancelErrand(user.getUserId(), e.getErrandId());
                         showMyErrands();
@@ -543,12 +621,14 @@ public class RequesterDashboard {
                     }
                 });
             } else if (Errand.STATUS_COMPLETED.equals(s)) {
-                // payment -> mark as paid -> rate: exactly one action at a time
                 boolean recorded = hub.isPaymentRecorded(e.getErrandId());
                 boolean rated = hub.isRated(e.getErrandId());
                 if (!recorded) {
-                    primary = action("Record payment (RM "
-                            + String.format("%.2f", e.getPayment()) + ")", ev -> {
+                    primary = new Button("Record payment (RM "
+                            + String.format("%.2f", e.getPayment()) + ")",
+                            HubIcons.icon(HubIcons.WALLET, 14, "#ffffff"));
+                    primary.setGraphicTextGap(6);
+                    primary.setOnAction(ev -> {
                         try {
                             hub.recordPayment(user.getUserId(), e.getErrandId());
                             showMyErrands();
@@ -559,8 +639,11 @@ public class RequesterDashboard {
                 } else {
                     boolean markedPaid = hub.isPaymentMarkedPaid(e.getErrandId());
                     if (!markedPaid) {
-                        primary = action("Mark as paid (RM "
-                                + String.format("%.2f", e.getPayment()) + ")", ev -> {
+                        primary = new Button("Mark as paid (RM "
+                                + String.format("%.2f", e.getPayment()) + ")",
+                                HubIcons.icon(HubIcons.CHECK_CIRCLE, 14, "#ffffff"));
+                        primary.setGraphicTextGap(6);
+                        primary.setOnAction(ev -> {
                             try {
                                 hub.markPaid(user.getUserId(), e.getErrandId());
                                 showMyErrands();
@@ -569,7 +652,9 @@ public class RequesterDashboard {
                             }
                         });
                     } else if (!rated) {
-                        primary = action("Rate runner", ev -> rateDialog(e));
+                        primary = new Button("Rate runner", HubIcons.icon(HubIcons.STAR, 14, "#ffffff"));
+                        primary.setGraphicTextGap(6);
+                        primary.setOnAction(ev -> rateDialog(e));
                     } else {
                         message = muted("Runner paid and rated - errand closed.");
                     }
@@ -583,12 +668,14 @@ public class RequesterDashboard {
                 row.getChildren().add(runnerProfileRow(e.getRunnerId()));
             }
             HBox actions = new HBox(8);
-            actions.setAlignment(javafx.geometry.Pos.BOTTOM_RIGHT);
+            actions.setAlignment(Pos.BOTTOM_RIGHT);
             if (primary != null) {
                 actions.getChildren().add(primary);
             }
             if (hub.isChatOpen(e)) {
-                Button chat = new Button("Chat with " + e.getRunnerId());
+                Button chat = new Button("Chat with " + e.getRunnerId(),
+                        HubIcons.icon(HubIcons.MESSAGE_SQUARE, 14, "#0f766e"));
+                chat.setGraphicTextGap(6);
                 chat.getStyleClass().add("button-soft");
                 chat.setOnAction(ev -> new ChatDialog(hub, user, e, getWindow()).show());
                 actions.getChildren().add(chat);
@@ -600,22 +687,15 @@ public class RequesterDashboard {
         return row;
     }
 
-    /**
-     * Runner profile row shown once an errand is Accepted: circular avatar
-     * (uploaded photo, or the runner's initials on a plain circle) next
-     * to a two-line block - display name on the first line, small stars
-     * with a dot separator and the numeric rating on the second.
-     */
     private HBox runnerProfileRow(String runnerId) {
         HBox row = new HBox(10);
-        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.setAlignment(Pos.CENTER_LEFT);
 
-        com.strawberryespresso.model.User runner = hub.getUserById(runnerId);
+        User runner = hub.getUserById(runnerId);
         String displayName = (runner != null && runner.getName() != null && !runner.getName().isEmpty())
                 ? runner.getName() : runnerId;
         String photoPath = (runner != null) ? runner.getPhotoPath() : "";
 
-        // circular avatar: photo when set, initials otherwise (never null)
         javafx.scene.image.ImageView avatar = new javafx.scene.image.ImageView();
         avatar.setFitWidth(36);
         avatar.setFitHeight(36);
@@ -627,26 +707,24 @@ public class RequesterDashboard {
                 avatar.setImage(new javafx.scene.image.Image(photoPath, true));
                 photoLoaded = true;
             } catch (Exception ignored) {
-                // broken path: fall back to initials below
             }
         }
-        javafx.scene.layout.StackPane avatarFrame;
+        StackPane avatarFrame;
         if (!photoLoaded) {
             Label initials = new Label(initialsOf(displayName));
             initials.getStyleClass().add("avatar-initials");
-            avatarFrame = new javafx.scene.layout.StackPane(avatar, initials);
+            avatarFrame = new StackPane(avatar, initials);
         } else {
-            avatarFrame = new javafx.scene.layout.StackPane(avatar);
+            avatarFrame = new StackPane(avatar);
         }
         avatarFrame.getStyleClass().add("avatar-frame");
 
-        // two-line block: name, then small stars + dot + numeric rating
         Label name = new Label(displayName);
         name.getStyleClass().add("label-rowhead");
 
         double average = hub.getRunnerAverageRating(runnerId);
         HBox ratingLine = new HBox(6);
-        ratingLine.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        ratingLine.setAlignment(Pos.CENTER_LEFT);
         HBox stars = StarRating.displayFor((int) Math.round(average), 14);
         Label dot = new Label("\u2022");
         dot.getStyleClass().add("label-muted");
@@ -654,16 +732,13 @@ public class RequesterDashboard {
         value.getStyleClass().add("label-muted");
         ratingLine.getChildren().addAll(stars, dot, value);
 
-        VBox details = new VBox(2);
-        details.getChildren().addAll(name, ratingLine);
-
+        VBox details = new VBox(2, name, ratingLine);
         row.getChildren().addAll(avatarFrame, details);
         row.setAccessibleText("Runner " + displayName + ", rating "
                 + (average > 0 ? String.format("%.1f", average) : "new") + " out of 5");
         return row;
     }
 
-    /** Up to two initials of a display name, e.g. "Elin Lim" -> "EL". */
     private String initialsOf(String name) {
         String trimmed = name.trim();
         if (trimmed.isEmpty()) return "?";
@@ -676,23 +751,24 @@ public class RequesterDashboard {
         return sb.toString();
     }
 
-    /** "URGENT" badge for flagged errands (worded, never colour alone).
-     *  Non-urgent and Completed errands get an empty label, never null:
-     *  JavaFX refuses null children and would crash the whole dashboard
-     *  build. Completed errands keep the urgency info in the history log
-     *  only. */
-    private Label urgentBadge(Errand e) {        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())
+    private Label urgentBadge(Errand e) {
+        if (!e.isUrgent() || Errand.STATUS_COMPLETED.equals(e.getStatus())
                 || Errand.STATUS_CANCELLED.equals(e.getStatus())) {
             return new Label();
         }
-        Label badge = new Label("URGENT");
+        Label badge = new Label("URGENT", HubIcons.icon(HubIcons.ZAP, 12, "#ffffff"));
+        badge.setGraphicTextGap(4);
         badge.getStyleClass().addAll("badge", "badge-urgent");
         return badge;
     }
 
-    /** Worded status badge; the colour always comes with the word. */
     private Label statusBadge(String status) {
-        Label badge = new Label(status);
+        String color = Errand.STATUS_PENDING.equals(status) ? "#92400e"
+                : Errand.STATUS_ACCEPTED.equals(status) ? "#1e40af"
+                : Errand.STATUS_CANCELLED.equals(status) ? "#991b1b"
+                : "#0f766e";
+        Label badge = new Label(status, HubIcons.forStatus(status, 12, color));
+        badge.setGraphicTextGap(5);
         badge.getStyleClass().addAll("badge",
                 Errand.STATUS_PENDING.equals(status) ? "badge-pending"
                 : Errand.STATUS_ACCEPTED.equals(status) ? "badge-accepted"
@@ -701,68 +777,68 @@ public class RequesterDashboard {
         return badge;
     }
 
-    /** Route / deadline / runner meta items in one row; the route uses a
-     *  small teal arrow between pickup and drop-off. */
     private HBox metaRow(Errand e) {
-        HBox meta = new HBox(16);
+        HBox meta = new HBox(12);
+        meta.setAlignment(Pos.CENTER_LEFT);
         meta.getChildren().add(routeItem(e.getPickupLocation(), e.getDropoffLocation()));
-        meta.getChildren().add(metaItem(e.getDeadline(), "meta-dot-peach"));
+        meta.getChildren().add(metaIconItem(HubIcons.CALENDAR, "#ea580c", e.getDeadline()));
         if (e.getRunnerId() != null && !e.getRunnerId().isEmpty()) {
-            meta.getChildren().add(metaItem(e.getRunnerId(), "meta-dot-saffron"));
+            meta.getChildren().add(metaIconItem(HubIcons.USER, "#0d9488", e.getRunnerId()));
         }
         return meta;
     }
 
-    /** Pickup -> drop-off with a small teal arrow; on-site errands show
-     *  "<pickup> (on-site)" with no arrow (no delivery leg). */
     private HBox routeItem(String pickup, String dropoff) {
         HBox item = new HBox(6);
-        boolean onSite = com.strawberryespresso.model.Errand.DROP_OFF_SAME.equals(dropoff);
-        Label from = new Label(onSite ? pickup + " (on-site)" : pickup);
+        item.getStyleClass().add("route-box");
+        item.setAlignment(Pos.CENTER_LEFT);
+        boolean onSite = Errand.DROP_OFF_SAME.equals(dropoff);
+        Label from = new Label(onSite ? pickup + " (on-site)" : pickup,
+                HubIcons.icon(HubIcons.MAP_PIN, 13, "#0d9488"));
+        from.setGraphicTextGap(5);
         from.getStyleClass().add("meta-text");
-        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         if (onSite) {
             item.getChildren().add(from);
             return item;
         }
-        Region arrow = new Region();
-        arrow.getStyleClass().add("route-arrow");
-        Label to = new Label(dropoff);
+        Label to = new Label(dropoff, HubIcons.icon(HubIcons.FLAG, 13, "#0f766e"));
+        to.setGraphicTextGap(5);
         to.getStyleClass().add("meta-text");
-        item.getChildren().addAll(from, arrow, to);
+        item.getChildren().addAll(from, HubIcons.icon(HubIcons.ARROW_RIGHT, 13, "#64748b"), to);
         return item;
     }
 
-    private HBox metaItem(String text, String dotStyle) {
-        HBox item = new HBox(6);
-        Region dot = new Region();
-        dot.getStyleClass().add("meta-dot");
-        if (!dotStyle.isEmpty()) {
-            dot.getStyleClass().add(dotStyle);
-        }
+    private HBox metaIconItem(String iconPath, String colorHex, String text) {
+        HBox item = new HBox(5, HubIcons.icon(iconPath, 13, colorHex));
+        item.setAlignment(Pos.CENTER_LEFT);
         Label label = new Label(text);
         label.getStyleClass().add("meta-text");
-        item.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        item.getChildren().addAll(dot, label);
+        item.getChildren().add(label);
         return item;
     }
 
-    /** Small rating pop-up: star icons 1-5 plus a comment, Submit and Cancel side by side. */
     private void rateDialog(Errand e) {
-        VBox box = new VBox(8);
+        VBox box = new VBox(10);
+        box.getStyleClass().add("dialog-card");
         final Integer[] picked = {null};
         StarRating stars = new StarRating(value -> picked[0] = value == 0 ? null : value);
         TextField comment = new TextField();
+        comment.setPromptText("Share feedback for the runner (optional)");
         comment.getStyleClass().add("field");
         Label error = new Label();
         error.getStyleClass().add("label-error");
+        error.setManaged(false);
         error.setAccessibleText("Rating error");
-        Button submit = new Button("Submit rating");
+        Button submit = new Button("Submit rating", HubIcons.icon(HubIcons.STAR, 14, "#ffffff"));
+        submit.setGraphicTextGap(6);
         Button cancel = new Button("Cancel");
         cancel.getStyleClass().add("button-quiet");
-        HBox buttons = new HBox(8);
-        buttons.getChildren().addAll(submit, cancel);
-        box.getChildren().addAll(new Label("Rate runner " + e.getRunnerId()),
+        HBox buttons = new HBox(8, submit, cancel);
+
+        Label title = new Label("Rate runner " + e.getRunnerId());
+        title.getStyleClass().add("label-section");
+
+        box.getChildren().addAll(title,
                 fieldGroup("Stars", stars),
                 fieldGroup("Comment", comment),
                 error, buttons);
@@ -775,14 +851,9 @@ public class RequesterDashboard {
         dialog.getDialogPane().setContent(box);
         dialog.getDialogPane().getStylesheets().add(
                 getClass().getResource("/errandhub.css").toExternalForm());
-        // a hidden cancel button type drives closing (and Esc): firing it
-        // is the reliable path - setResult(null)+close() alone leaves the
-        // dialog showing
         dialog.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CANCEL);
         dialog.setResult(null);
         Button hidden = (Button) dialog.getDialogPane().lookupButton(javafx.scene.control.ButtonType.CANCEL);
-        // unmanaged as well as invisible: a merely invisible button keeps
-        // its layout slot, leaving dead space below the form
         hidden.setVisible(false);
         hidden.setManaged(false);
         cancel.setOnAction(ev -> hidden.fire());
@@ -794,7 +865,7 @@ public class RequesterDashboard {
                 return;
             }
             try {
-                Rating r = hub.rateRunner(user.getUserId(), e.getErrandId(), picked[0], comment.getText().trim());
+                hub.rateRunner(user.getUserId(), e.getErrandId(), picked[0], comment.getText().trim());
                 hidden.fire();
                 showMyErrands();
             } catch (InvalidInputException | ErrandNotFoundException | BusinessRuleException ex) {
@@ -806,12 +877,6 @@ public class RequesterDashboard {
         dialog.showAndWait();
     }
 
-    /**
-     * A shown dialog keeps its initial window size, so content that grows
-     * (an error label becoming managed) would squeeze the button row to
-     * its minimum height. Resizing the window to the content prevents
-     * that shrink.
-     */
     private void sizeDialogToContent(javafx.scene.control.Dialog<?> dialog) {
         javafx.stage.Window window = dialog.getDialogPane().getScene() == null
                 ? null : dialog.getDialogPane().getScene().getWindow();
@@ -820,32 +885,18 @@ public class RequesterDashboard {
         }
     }
 
-    private Button action(String text, javafx.event.EventHandler<javafx.event.ActionEvent> handler) {
-        Button b = new Button(text);
-        b.setOnAction(handler);
-        return b;
-    }
-
     private static Label fieldLabel(String text) {
         Label l = new Label(text);
         l.getStyleClass().add("field-label");
         return l;
     }
 
-    /** Label and field as one tight group (2px inside; the parent's gap separates groups). */
     private static VBox fieldGroup(String text, javafx.scene.Node field) {
-        VBox group = new VBox(2);
+        VBox group = new VBox(4);
         group.getChildren().addAll(fieldLabel(text), field);
         return group;
     }
 
-    /**
-     * Field group with a character-cap counter beside the label. The
-     * counter appears only once the warn threshold is reached (20/25,
-     * 250/300) and is red from that point: a warning indicator near the
-     * cap, not a running tally. Pos.BASELINE_LEFT aligns the counter's
-     * text with the label's text.
-     */
     private static VBox countedFieldGroup(String text, javafx.scene.control.TextInputControl field,
                                           int warnAt, int cap) {
         Label label = fieldLabel(text);
@@ -862,8 +913,8 @@ public class RequesterDashboard {
         };
         field.textProperty().addListener((obs, oldText, newText) -> update.run());
         HBox labelRow = new HBox(8, label, counter);
-        labelRow.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
-        VBox group = new VBox(2);
+        labelRow.setAlignment(Pos.BASELINE_LEFT);
+        VBox group = new VBox(4);
         group.getChildren().addAll(labelRow, field);
         return group;
     }
@@ -878,31 +929,31 @@ public class RequesterDashboard {
         }
     }
 
-    /** Main window for dialog ownership, resolved from the live scene. */
     private javafx.stage.Window getWindow() {
         return root.getScene() == null ? null : root.getScene().getWindow();
     }
 
-    /** Screen title with a summary chip beside it (e.g. "3 open errands"). */
-    private HBox screenHeader(String text, String countText) {
-        HBox header = new HBox(8);
-        header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+    private HBox screenHeader(String text, String countText, String iconPath) {
+        HBox header = new HBox(10);
+        header.setAlignment(Pos.CENTER_LEFT);
         Label title = new Label(text);
         title.getStyleClass().add("label-section");
         Label count = new Label(countText);
         count.getStyleClass().add("label-count");
-        header.getChildren().addAll(title, count);
+        header.getChildren().addAll(HubIcons.icon(iconPath, 20, "#0d9488"), title, count);
         return header;
     }
 
-    /** Worded empty state: hint card guiding to the next action. */
     private VBox emptyState(String title, String hint) {
-        VBox box = new VBox(4);
+        VBox box = new VBox(6);
         box.getStyleClass().add("empty-state");
+        HBox headRow = new HBox(8, HubIcons.icon(HubIcons.CLIPBOARD_LIST, 18, "#64748b"));
+        headRow.setAlignment(Pos.CENTER_LEFT);
         Label head = new Label(title);
         head.getStyleClass().add("label-rowhead");
+        headRow.getChildren().add(head);
         Label body = muted(hint);
-        box.getChildren().addAll(head, body);
+        box.getChildren().addAll(headRow, body);
         return box;
     }
 
@@ -910,8 +961,7 @@ public class RequesterDashboard {
         Label l = new Label(text);
         l.getStyleClass().add("label-muted");
         l.setWrapText(true);
-        l.setMaxWidth(736);
+        l.setMaxWidth(790);
         return l;
     }
-
 }

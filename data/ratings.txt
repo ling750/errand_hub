@@ -4,3 +4,6 @@ E001|yihan|4|good
 E002|yihan|5|
 E004|yihan|5|
 E009|yihan|5|very fast
+E012|yihan|3|ok je
+E015|yihan|5|mantap bro
+E003|yihan|5|

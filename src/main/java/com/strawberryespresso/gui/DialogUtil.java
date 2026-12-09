@@ -39,6 +39,7 @@ public final class DialogUtil {
             dialog.initOwner(javafx.stage.Window.getWindows().get(0));
         }
         dialog.setHeaderText(title);
+        dialog.setGraphic(HubIcons.icon(HubIcons.ALERT_TRIANGLE, 24, "#ea580c"));
         dialog.setContentText(message);
         dialog.getDialogPane().getStylesheets().add(
                 DialogUtil.class.getResource("/errandhub.css").toExternalForm());

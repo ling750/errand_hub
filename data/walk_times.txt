@@ -61,3 +61,4 @@ Varsity Mall|KK4|831.8
 Faculty of Pharmacy|Varsity Mall|1830.6
 KK8|KK4|762.7
 Faculty of Computer Science & Information Technology|Main Library|1195.7
+Academy of Malay Studies|KK5|2068.7

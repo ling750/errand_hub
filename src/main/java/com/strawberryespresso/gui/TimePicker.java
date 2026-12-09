@@ -1,6 +1,5 @@
 package com.strawberryespresso.gui;
 
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -10,8 +9,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * Alarm-style time picker: an hour field and a minute field, each with
- * small up/down stepper buttons that wrap around (00-23, 00-59). Typing
- * is also accepted; values snap into range when focus leaves the field.
+ * crisp vector chevron stepper buttons that wrap around (00-23, 00-59).
  */
 public class TimePicker {
 
@@ -39,12 +37,12 @@ public class TimePicker {
             }
         });
 
-        VBox hourBox = stepperBox(hour, () -> step(0, +1), () -> step(0, -1));
-        VBox minuteBox = stepperBox(minute, () -> step(1, +1), () -> step(1, -1));
+        VBox hourBox = stepperBox(hour, "hour", () -> step(0, +1), () -> step(0, -1));
+        VBox minuteBox = stepperBox(minute, "minute", () -> step(1, +1), () -> step(1, -1));
 
         Label sep = new Label(":");
-        sep.getStyleClass().add("label-muted");
-        HBox fields = new HBox(8);
+        sep.getStyleClass().add("label-section");
+        HBox fields = new HBox(6);
         fields.setAlignment(Pos.CENTER);
         fields.getChildren().addAll(hourBox, sep, minuteBox);
         root.getChildren().add(fields);
@@ -79,14 +77,19 @@ public class TimePicker {
         field.setMaxWidth(48);
     }
 
-    /** Field with a tiny up button above and down button below (alarm-clock layout). */
-    private VBox stepperBox(TextField field, Runnable up, Runnable down) {
-        Button upButton = new Button("▴");
+    private VBox stepperBox(TextField field, String unit, Runnable up, Runnable down) {
+        Button upButton = new Button();
+        upButton.setGraphic(HubIcons.icon(HubIcons.CHEVRON_UP, 13, "#0f2926"));
+        upButton.setAccessibleText("Increase " + unit);
         upButton.getStyleClass().add("stepper-button");
         upButton.setOnAction(e -> up.run());
-        Button downButton = new Button("▾");
+
+        Button downButton = new Button();
+        downButton.setGraphic(HubIcons.icon(HubIcons.CHEVRON_DOWN, 13, "#0f2926"));
+        downButton.setAccessibleText("Decrease " + unit);
         downButton.getStyleClass().add("stepper-button");
         downButton.setOnAction(e -> down.run());
+
         VBox box = new VBox(2);
         box.setAlignment(Pos.CENTER);
         box.getChildren().addAll(upButton, field, downButton);

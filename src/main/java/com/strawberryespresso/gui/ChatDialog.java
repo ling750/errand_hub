@@ -43,14 +43,16 @@ public class ChatDialog {
 
     /** Shows the dialog; Esc and Cancel close via the result-setting path. */
     public void show() {
-        VBox box = new VBox(8);
-        box.getStyleClass().add("login-card");
+        VBox box = new VBox(10);
+        box.getStyleClass().add("dialog-card");
 
         Label heading = new Label("Chat about " + errand.getErrandId()
-                + " - " + errand.getDescription());
+                + " - " + errand.getDescription(),
+                HubIcons.icon(HubIcons.MESSAGE_SQUARE, 16, "#0d9488"));
+        heading.setGraphicTextGap(8);
         heading.getStyleClass().add("label-section");
         heading.setWrapText(true);
-        heading.setMaxWidth(384);
+        heading.setMaxWidth(400);
 
         ScrollPane scroll = new ScrollPane(messageList);
         scroll.setFitToWidth(true);
@@ -124,27 +126,7 @@ public class ChatDialog {
         javafx.scene.control.Button send = new javafx.scene.control.Button();
         send.getStyleClass().add("chat-send");
         send.setAccessibleText("Send message");
-
-        javafx.scene.image.Image resting = loadImage("/images/send-icon.png");
-        javafx.scene.image.Image active = loadImage("/images/send.png");
-
-        if (resting != null) {
-            javafx.scene.image.ImageView view = new javafx.scene.image.ImageView(resting);
-            view.setFitWidth(18);
-            view.setFitHeight(18);
-            view.setMouseTransparent(true);
-            send.setGraphic(view);
-            if (active != null) {
-                // swap to the focus/hover glyph, restore at rest
-                send.focusedProperty().addListener((obs, was, is) ->
-                        view.setImage(is ? active : resting));
-                send.hoverProperty().addListener((obs, was, is) ->
-                        view.setImage(is ? active : resting));
-            }
-        }
-        if (send.getGraphic() == null) {
-            send.setText("Send");
-        }
+        send.setGraphic(HubIcons.icon(HubIcons.SEND, 16, "#0f766e"));
         return send;
     }
 

@@ -17,7 +17,8 @@ public final class Picker {
 
     /** Menu of the 10 campus landmarks; the chosen value goes to onPick. */
     public static MenuButton landmarkPicker(String prompt, Consumer<String> onPick) {
-        MenuButton button = new MenuButton(prompt);
+        MenuButton button = new MenuButton(prompt, HubIcons.icon(HubIcons.MAP_PIN, 14, "#0f766e"));
+        button.setGraphicTextGap(8);
         button.getStyleClass().add("field");
         addCategoryMenus(button, onPick);
         return button;
@@ -47,7 +48,8 @@ public final class Picker {
      * errand has no delivery leg.
      */
     public static MenuButton landmarkPickerWithSame(String prompt, Consumer<String> onPick) {
-        MenuButton button = new MenuButton(prompt);
+        MenuButton button = new MenuButton(prompt, HubIcons.icon(HubIcons.FLAG, 14, "#0f766e"));
+        button.setGraphicTextGap(8);
         button.getStyleClass().add("field");
         MenuItem same = new MenuItem("Same as pickup");
         same.setOnAction(e -> {
@@ -64,7 +66,8 @@ public final class Picker {
      * resets the button text to the prompt and reports null (no filter).
      */
     public static MenuButton landmarkPickerWithClear(String prompt, Consumer<String> onPick) {
-        MenuButton button = new MenuButton(prompt);
+        MenuButton button = new MenuButton(prompt, HubIcons.icon(HubIcons.MAP_PIN, 14, "#0f766e"));
+        button.setGraphicTextGap(8);
         button.getStyleClass().add("field");
         MenuItem clear = new MenuItem(prompt);
         clear.setOnAction(e -> {

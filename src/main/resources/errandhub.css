@@ -1,31 +1,32 @@
-/* Campus Errand Hub - "warm marketplace" design language (HL, 2026-12-07).
-   Style: Soft UI Evolution - flat-modern surfaces, soft shadows, 10px radius.
-   Palette (looked-up tokens on .root): deep teal #0d9488 primary actions,
-   warm orange #ea580c accent (URGENT), cool off-white #f8fafc background,
-   white surfaces, teal-dark ink #134e4a, slate muted #64748b.
-   Rules kept from previous passes: 60-30-10 usage, ONE primary action
-   colour (teal), every status worded (colour never alone), text contrast
-   >= 4.5:1 on its own background, 2px border space always reserved so
-   :focused only recolours (never resizes), type scale 24/17/15/13/12,
-   fields 30px, sidebar 240px, cards fixed 544px, buttons bottom-right.
-   Display font: Plus Jakarta Sans (bundled, OFL) for titles/heads/prices;
-   body stays Segoe UI 13px for density. */
+/* Campus Errand Hub - "Campus Dispatch" Design System
+   Role-tinted workspaces (.role-requester / .role-runner), crisp vector
+   iconography, full Modena control reskin, and 2px reserved focus rings
+   so :focused / :hover never shift layout. */
 
 .root {
     -hub-primary: #0d9488;
     -hub-primary-dark: #0f766e;
     -hub-primary-tint: #ccfbf1;
+    -hub-primary-soft: #e6f7f4;
     -hub-primary-deep: #134e4a;
     -hub-accent: #ea580c;
-    -hub-bg: #f8fafc;
+    -hub-accent-soft: #fff7ed;
+    -hub-bg: #f4f7f6;
     -hub-surface: #ffffff;
-    -hub-ink: #134e4a;
-    -hub-muted: #64748b;
+    -hub-surface-subtle: #f8fafc;
+    -hub-ink: #0f2926;
+    -hub-muted: #475569;
     -hub-border: #e2e8f0;
     -hub-hairline: #e2e8f0;
-    -hub-danger: #b91c1c;
-    -hub-shadow: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 8, 0.0, 0, 2);
-    -hub-shadow-lift: dropshadow(gaussian, rgba(15, 23, 42, 0.12), 12, 0.0, 0, 4);
+    -hub-danger: #dc2626;
+    -hub-danger-dark: #b91c1c;
+    -hub-danger-soft: #fef2f2;
+    -hub-sidebar-bg: #0f3f3b;
+    -hub-sidebar-hover: #18544f;
+    -hub-sidebar-active: #136059;
+    -hub-sidebar-muted: #99d5cf;
+    -hub-shadow: dropshadow(gaussian, rgba(15, 23, 42, 0.06), 10, 0.0, 0, 2);
+    -hub-shadow-lift: dropshadow(gaussian, rgba(15, 23, 42, 0.12), 18, 0.0, 0, 6);
     -hub-font-display: "Plus Jakarta Sans", "Segoe UI";
 
     -fx-font-family: "Segoe UI";
@@ -34,17 +35,33 @@
     -fx-text-fill: -hub-ink;
 }
 
+/* Role-tinted workspaces */
+.role-requester {
+    -hub-bg: #f4f7f6;
+    -hub-sidebar-bg: #0f3f3b;
+    -hub-sidebar-hover: #19534e;
+    -hub-sidebar-active: #14635c;
+    -hub-sidebar-muted: #99d5cf;
+}
+
+.role-runner {
+    -hub-bg: #f1f5f9;
+    -hub-ink: #0f172a;
+    -hub-sidebar-bg: #102a3a;
+    -hub-sidebar-hover: #1a3e54;
+    -hub-sidebar-active: #164e63;
+    -hub-sidebar-muted: #93c5fd;
+}
+
 .label { -fx-text-fill: -hub-ink; }
 
-/* Screen title (login brand, top of a screen): display font. */
 .label-title {
     -fx-font-family: -hub-font-display;
-    -fx-font-size: 24px;
+    -fx-font-size: 26px;
     -fx-font-weight: bold;
     -fx-text-fill: -hub-ink;
 }
 
-/* Section heading (screen name in the content area). */
 .label-section {
     -fx-font-family: -hub-font-display;
     -fx-font-size: 17px;
@@ -52,7 +69,6 @@
     -fx-text-fill: -hub-ink;
 }
 
-/* Row heading (errand id + title inside a card). */
 .label-rowhead {
     -fx-font-family: -hub-font-display;
     -fx-font-size: 15px;
@@ -60,15 +76,33 @@
     -fx-text-fill: -hub-ink;
 }
 
-/* Muted meta text inside cards (routes, deadlines). */
 .label-muted { -fx-text-fill: -hub-muted; }
-.label-danger { -fx-text-fill: -hub-danger; }
+.label-danger { -fx-text-fill: -hub-danger-dark; -fx-font-weight: bold; }
+.label-status { -fx-text-fill: -hub-primary-dark; -fx-font-weight: bold; }
 
-/* Worded status badges - tinted backgrounds with dark worded text, so
-   every pair clears 4.5:1 and colour never stands alone. */
+.label-price {
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-primary-deep;
+    -fx-background-color: -hub-primary-soft;
+    -fx-background-radius: 8px;
+    -fx-padding: 3 10 3 10;
+}
+
+.label-count {
+    -fx-background-color: -hub-primary-soft;
+    -fx-text-fill: -hub-primary-dark;
+    -fx-background-radius: 999px;
+    -fx-padding: 3 12 3 12;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Worded status & category badges */
 .badge {
-    -fx-background-radius: 12px;
-    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 999px;
+    -fx-padding: 3 10 3 10;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
@@ -77,75 +111,113 @@
     -fx-text-fill: #92400e;
 }
 .badge-accepted {
-    -fx-background-color: #ffedd5;
-    -fx-text-fill: #9a3412;
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1e40af;
 }
 .badge-completed {
     -fx-background-color: #ccfbf1;
     -fx-text-fill: #0f766e;
 }
 .badge-cancelled {
-    -fx-background-color: #e2e8f0;
-    -fx-text-fill: #334155;
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #991b1b;
 }
 .badge-urgent {
     -fx-background-color: #ea580c;
     -fx-text-fill: #ffffff;
 }
-
-/* Status/AI text: primary-dark, 4.9:1 on white. */
-.label-status { -fx-text-fill: -hub-primary-dark; }
-
-/* Price emphasized at the card's top-right: display font. */
-.label-price {
-    -fx-font-family: -hub-font-display;
-    -fx-font-size: 15px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -hub-ink;
+.badge-new {
+    -fx-background-color: -hub-primary-tint;
+    -fx-text-fill: -hub-primary-deep;
+}
+.badge-refreshed {
+    -fx-background-color: #ffedd5;
+    -fx-text-fill: #9a3412;
 }
 
-/* Screen-header summary chip (e.g. "3 open errands"). */
-.label-count {
-    -fx-background-color: #e7f6f3;
-    -fx-text-fill: -hub-primary-dark;
-    -fx-background-radius: 12px;
-    -fx-padding: 2 10 2 10;
+.chip-category {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #334155;
+    -fx-background-radius: 8px;
+    -fx-padding: 3 10 3 10;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
-/* Status pages: flat text tabs (reference style - plain words, the
-   active one coloured with an underline). Compound selectors (.button
-   + class) so these outrank the base .button rule wherever they sit in
-   the file. The 3px underline space is reserved on every tab at rest
-   so switching never shifts layout. */
+.errand-desc {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-ink;
+}
+
+/* Summary strip above My errands / My jobs */
+.summary-strip {
+    -fx-max-width: 840px;
+    -fx-padding: 2 0 4 0;
+}
+.summary-chip {
+    -fx-background-color: -hub-surface;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 10 14 10 14;
+    -fx-max-width: Infinity;
+    -fx-effect: -hub-shadow;
+}
+.summary-chip-value {
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-ink;
+}
+.summary-chip-label {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-muted;
+}
+
+/* Flat underline status tabs */
+.status-tabs {
+    -fx-spacing: 18;
+    -fx-padding: 4 0 8 0;
+    -fx-border-color: transparent transparent -hub-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
 .button.status-tab {
     -fx-background-color: transparent;
     -fx-background-radius: 0;
     -fx-border-color: transparent;
     -fx-border-width: 0 0 3 0;
     -fx-border-radius: 0;
-    -fx-text-fill: -hub-ink;
+    -fx-text-fill: -hub-muted;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-padding: 2 2 3 2;
-    -fx-min-height: 24;
+    -fx-padding: 6 4 8 4;
+    -fx-min-height: 32;
     -fx-cursor: hand;
 }
-.button.status-tab:hover { -fx-text-fill: -hub-primary-dark; }
-.button.status-tab:focused { -fx-border-color: transparent transparent -hub-muted transparent; }
+.button.status-tab:hover {
+    -fx-background-color: transparent;
+    -fx-text-fill: -hub-primary-dark;
+}
+.button.status-tab:focused {
+    -fx-border-color: transparent transparent -hub-muted transparent;
+}
 .status-tab.status-tab-active {
     -fx-text-fill: -hub-primary-dark;
     -fx-border-color: transparent transparent -hub-primary transparent;
 }
 
-/* The tab row itself: sits between the screen header and the page. */
-.status-tabs {
-    -fx-spacing: 24;
-    -fx-padding: 4 0 8 0;
+/* Route & metadata pills inside cards */
+.route-box {
+    -fx-background-color: -hub-surface-subtle;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 6 10 6 10;
 }
-
-/* Small colored dot before meta text (route / deadline / runner). */
 .meta-dot {
     -fx-min-width: 6px;
     -fx-max-width: 6px;
@@ -154,11 +226,9 @@
     -fx-background-radius: 3px;
     -fx-background-color: -hub-primary;
 }
-.meta-dot-peach { -fx-background-color: #fb923c; }
-.meta-dot-saffron { -fx-background-color: #eab308; }
-.meta-text { -fx-text-fill: -hub-muted; }
-
-/* Route arrow between pickup and drop-off meta texts. */
+.meta-dot-peach { -fx-background-color: #ea580c; }
+.meta-dot-saffron { -fx-background-color: #d97706; }
+.meta-text { -fx-text-fill: -hub-muted; -fx-font-size: 12px; }
 .route-arrow {
     -fx-min-width: 12px;
     -fx-max-width: 12px;
@@ -167,47 +237,68 @@
     -fx-background-color: -hub-primary;
 }
 
-/* Category chip in the card head row: neutral tinted pill. */
-.chip-category {
-    -fx-background-color: #f1f5f9;
-    -fx-text-fill: #334155;
-    -fx-background-radius: 12px;
-    -fx-padding: 1 10 1 10;
-    -fx-font-size: 12px;
-}
-
-/* Errand cards: white rounded panels on the off-white background.
-   Fluid width with a comfortable reading cap: cards grow with the
-   window up to 768px (so fullscreen feels intentional, not sparse),
-   and the max line length stays in the readable 65-75 char range. */
+/* Cards */
 .card {
     -fx-background-color: -hub-surface;
-    -fx-background-radius: 10px;
-    -fx-padding: 12 16 12 16;
-    -fx-max-width: 768px;
+    -fx-background-radius: 12px;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-padding: 16 18 16 18;
+    -fx-max-width: 840px;
+    -fx-effect: -hub-shadow;
+}
+.card-highlight {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 12px;
+    -fx-border-color: -hub-primary;
+    -fx-border-width: 2px;
+    -fx-border-radius: 12px;
+    -fx-padding: 16 18 16 18;
+    -fx-max-width: 840px;
+    -fx-effect: -hub-shadow-lift;
+}
+.card-batch {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 12px;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-padding: 16 20 16 20;
+    -fx-max-width: 840px;
     -fx-effect: -hub-shadow;
 }
 
-/* Empty state: a worded hint card guiding to the next action. */
+/* Empty state */
 .empty-state {
     -fx-background-color: -hub-surface;
-    -fx-background-radius: 10px;
-    -fx-padding: 24 24 24 24;
-    -fx-max-width: 768px;
+    -fx-background-radius: 12px;
+    -fx-padding: 28 28 28 28;
+    -fx-max-width: 840px;
     -fx-effect: -hub-shadow;
     -fx-border-color: -hub-border;
-    -fx-border-width: 2px;
-    -fx-border-radius: 10px;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-alignment: center-left;
 }
 .empty-state .label-title {
-    -fx-font-size: 15px;
+    -fx-font-size: 16px;
 }
 
-.field-label { -fx-text-fill: -hub-ink; }
+/* Form fields & labels */
+.field-label {
+    -fx-text-fill: -hub-ink;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
 .label-error {
-    -fx-text-fill: -hub-danger;
+    -fx-text-fill: -hub-danger-dark;
+    -fx-background-color: -hub-danger-soft;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 12 8 12;
     -fx-wrap-text: true;
-    -fx-max-width: 512px;
+    -fx-max-width: 640px;
+    -fx-font-weight: bold;
 }
 
 .field {
@@ -216,28 +307,120 @@
     -fx-border-color: #cbd5e1;
     -fx-border-width: 2px;
     -fx-background-color: -hub-surface;
-    -fx-min-height: 30px;
+    -fx-text-fill: -hub-ink;
+    -fx-min-height: 34px;
+    -fx-padding: 4 10 4 10;
 }
-/* keep the rest border the same soft grey: the 2px space is already
-   reserved, so focusing only recolors it */
 .field:focused { -fx-border-color: -hub-primary; }
+.field-picker { -fx-max-width: 360px; }
 
-/* Chooser fields stay narrow instead of stretching full width. */
-.field-picker { -fx-max-width: 320px; }
+/* MenuButton reskin (eliminates Modena grey gradient) */
+.menu-button.field {
+    -fx-background-color: -hub-surface;
+    -fx-padding: 2 8 2 10;
+    -fx-cursor: hand;
+}
+.menu-button.field .label {
+    -fx-text-fill: -hub-ink;
+    -fx-padding: 0;
+}
+.menu-button.field .arrow-button .arrow {
+    -fx-background-color: -hub-muted;
+}
+.context-menu {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 10px;
+    -fx-border-color: -hub-border;
+    -fx-border-radius: 10px;
+    -fx-padding: 4;
+    -fx-effect: -hub-shadow-lift;
+}
+.menu-item {
+    -fx-background-radius: 6px;
+    -fx-padding: 6 12 6 12;
+}
+.menu-item:focused, .menu-item:hover {
+    -fx-background-color: -hub-primary-soft;
+}
+.menu-item:focused .label, .menu-item:hover .label {
+    -fx-text-fill: -hub-primary-deep;
+}
 
-/* Multi-line description entry in the post-errand form: same look as
-   .field, compact 2-row box; the 2px border is reserved so focus only
-   recolors. Height is also pinned by setPrefRowCount(2) in Java. */
+/* DatePicker reskin */
+.date-picker.field {
+    -fx-padding: 0;
+}
+.date-picker.field > .text-field {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 4 8 4 10;
+}
+.date-picker.field > .arrow-button {
+    -fx-background-color: -hub-surface-subtle;
+    -fx-background-radius: 0 6 6 0;
+    -fx-border-color: transparent transparent transparent -hub-border;
+    -fx-cursor: hand;
+}
+.date-picker.field > .arrow-button:hover {
+    -fx-background-color: -hub-primary-soft;
+}
+.date-picker.field > .arrow-button > .arrow {
+    -fx-background-color: -hub-primary-dark;
+}
+.date-picker-popup {
+    -fx-background-color: -hub-surface;
+    -fx-border-color: -hub-border;
+    -fx-effect: -hub-shadow-lift;
+}
+.date-picker-popup > .month-year-pane {
+    -fx-background-color: -hub-primary-deep;
+}
+.date-picker-popup > .month-year-pane .label {
+    -fx-text-fill: #ffffff;
+}
+.date-picker-popup .day-cell:hover {
+    -fx-background-color: -hub-primary-soft;
+    -fx-text-fill: -hub-primary-deep;
+}
+.date-picker-popup .day-cell.selected {
+    -fx-background-color: -hub-primary;
+    -fx-text-fill: #ffffff;
+}
+
+/* CheckBox reskin */
+.check-box {
+    -fx-text-fill: -hub-ink;
+    -fx-cursor: hand;
+}
+.check-box > .box {
+    -fx-background-color: -hub-surface;
+    -fx-border-color: #94a3b8;
+    -fx-border-width: 2px;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-padding: 3px;
+}
+.check-box:selected > .box {
+    -fx-background-color: -hub-primary;
+    -fx-border-color: -hub-primary;
+}
+.check-box:selected > .box > .mark {
+    -fx-background-color: #ffffff;
+}
+.check-box:focused > .box {
+    -fx-border-color: -hub-primary-deep;
+}
+
+/* TextArea */
 .text-area {
     -fx-background-color: -hub-surface;
     -fx-background-radius: 8px;
     -fx-border-color: #cbd5e1;
     -fx-border-width: 2px;
     -fx-border-radius: 8px;
-    -fx-pref-width: 416px;
-    -fx-min-height: 56px;
-    -fx-pref-height: 56px;
-    -fx-max-height: 56px;
+    -fx-min-height: 58px;
+    -fx-pref-height: 58px;
+    -fx-max-height: 58px;
 }
 .text-area .content {
     -fx-background-color: -hub-surface;
@@ -245,159 +428,252 @@
 }
 .text-area:focused { -fx-border-color: -hub-primary; }
 
-/* Red character-cap indicator beside a form label (shown only at the
-   warn threshold, 20/25 or 250/300). */
 .label-counter-over {
     -fx-font-size: 11px;
     -fx-text-fill: -hub-danger;
     -fx-font-weight: bold;
 }
 
-/* Focus rings are COLOR-ONLY changes: the 2px border space is always
-   reserved (transparent at rest) so focusing never resizes the control
-   or shifts its neighbours in the layout. */
+/* Buttons (2px border always reserved so focus never resizes) */
 .button {
     -fx-background-color: -hub-primary;
     -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
     -fx-background-radius: 8px;
     -fx-border-width: 2px;
     -fx-border-color: transparent;
     -fx-border-radius: 8px;
-    -fx-padding: 6 16 6 16;
-    -fx-min-height: 30px;
+    -fx-padding: 6 14 6 14;
+    -fx-min-height: 34px;
     -fx-cursor: hand;
 }
 .button:hover { -fx-background-color: -hub-primary-dark; }
 .button:focused { -fx-border-color: -hub-primary-deep; }
 .button:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
-/* Quiet: outline style for secondary actions. */
 .button-quiet {
     -fx-background-color: -hub-surface;
     -fx-border-color: #cbd5e1;
     -fx-border-radius: 8px;
     -fx-border-width: 2px;
     -fx-text-fill: -hub-ink;
-    -fx-min-height: 30px;
-    -fx-padding: 6 16 6 16;
+    -fx-font-weight: bold;
+    -fx-min-height: 34px;
+    -fx-padding: 6 14 6 14;
     -fx-cursor: hand;
 }
-.button-quiet:hover { -fx-border-color: -hub-muted; }
+.button-quiet:hover {
+    -fx-background-color: -hub-surface-subtle;
+    -fx-border-color: -hub-muted;
+}
 .button-quiet:focused { -fx-border-color: -hub-primary-deep; }
 
-/* Soft: tinted background for tertiary card actions (Save / Unsave /
-   Chat) - a lower rung than the primary accent but more visible than
-   an outline. */
 .button-soft {
-    -fx-background-color: #e7f6f3;
+    -fx-background-color: -hub-primary-soft;
     -fx-text-fill: -hub-primary-dark;
+    -fx-font-weight: bold;
     -fx-background-radius: 8px;
     -fx-border-width: 2px;
     -fx-border-color: transparent;
     -fx-border-radius: 8px;
-    -fx-padding: 6 16 6 16;
-    -fx-min-height: 30px;
+    -fx-padding: 6 14 6 14;
+    -fx-min-height: 34px;
     -fx-cursor: hand;
 }
 .button-soft:hover { -fx-background-color: -hub-primary-tint; }
 .button-soft:focused { -fx-border-color: -hub-primary-deep; }
 .button-soft:disabled { -fx-opacity: 0.45; -fx-cursor: default; }
 
+/* Semantic destructive buttons */
+.button-danger-quiet {
+    -fx-background-color: -hub-danger-soft;
+    -fx-text-fill: -hub-danger-dark;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-border-width: 2px;
+    -fx-border-color: #fecaca;
+    -fx-border-radius: 8px;
+    -fx-padding: 6 14 6 14;
+    -fx-min-height: 34px;
+    -fx-cursor: hand;
+}
+.button-danger-quiet:hover {
+    -fx-background-color: #fee2e2;
+    -fx-border-color: -hub-danger;
+}
+.button-danger-quiet:focused { -fx-border-color: -hub-danger-dark; }
+
 .hline { -fx-background-color: -hub-hairline; -fx-min-height: 1px; }
 
-/* Sidebar: deep teal, the 30% of the 60-30-10 split. */
+/* Sidebar 2.0 */
 .sidebar {
-    -fx-background-color: #0f3f3b;
-    -fx-min-width: 240px;
-    -fx-padding: 16 16 16 16;
+    -fx-background-color: -hub-sidebar-bg;
+    -fx-min-width: 256px;
+    -fx-pref-width: 256px;
+    -fx-padding: 18 14 18 14;
 }
 .sidebar-brand {
     -fx-font-family: -hub-font-display;
-    -fx-font-size: 17px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-text-fill: #ffffff;
 }
-.sidebar-role {
-    -fx-text-fill: #99cbc6;
+.sidebar-identity {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 10px;
+    -fx-border-color: rgba(255, 255, 255, 0.14);
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-padding: 10 12 10 12;
+}
+.sidebar-avatar {
+    -fx-background-color: -hub-primary;
+    -fx-background-radius: 18px;
+    -fx-min-width: 34px;
+    -fx-min-height: 34px;
+    -fx-max-width: 34px;
+    -fx-max-height: 34px;
+}
+.sidebar-avatar-text {
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
     -fx-font-size: 12px;
 }
-.sidebar .label-section { -fx-text-fill: #ffffff; }
-.sidebar-group {
-    -fx-text-fill: #7fb5b0;
+.sidebar-user-name {
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.sidebar-role {
+    -fx-text-fill: -hub-sidebar-muted;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
 }
+.sidebar .label-section { -fx-text-fill: #ffffff; }
+.sidebar-group {
+    -fx-text-fill: -hub-sidebar-muted;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 6 2 6;
+}
 .sidebar-item {
     -fx-background-color: transparent;
-    -fx-text-fill: #e7f6f3;
-    -fx-alignment: baseline-left;
+    -fx-text-fill: #e2e8f0;
+    -fx-font-weight: normal;
+    -fx-alignment: center-left;
     -fx-background-radius: 8px;
     -fx-border-width: 2px;
     -fx-border-color: transparent;
     -fx-border-radius: 8px;
-    -fx-padding: 8 8 8 8;
-    -fx-min-height: 32px;
+    -fx-padding: 8 10 8 10;
+    -fx-min-height: 36px;
+    -fx-max-width: Infinity;
     -fx-cursor: hand;
 }
-.sidebar-item:hover { -fx-background-color: #1c514c; }
+.sidebar-item:hover { -fx-background-color: -hub-sidebar-hover; }
 .sidebar-item:focused { -fx-border-color: #fdba74; }
-/* Active item: tinted background + accent bar on the left edge.
-   Color-only, no size change (the resize-on-click lesson). */
 .sidebar-item-active {
-    -fx-background-color: #134e4a;
-    -fx-border-color: transparent;
+    -fx-background-color: -hub-sidebar-active;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-border-color: rgba(255, 255, 255, 0.22);
 }
-.sidebar-item-active:hover { -fx-background-color: #1c514c; }
+.sidebar-item-active:hover { -fx-background-color: -hub-sidebar-active; }
 
-.ai-status { -fx-text-fill: -hub-primary-dark; -fx-font-size: 12px; }
+.sidebar-logout {
+    -fx-background-color: rgba(220, 38, 38, 0.16);
+    -fx-text-fill: #fecaca;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+    -fx-background-radius: 8px;
+    -fx-border-width: 2px;
+    -fx-border-color: rgba(248, 113, 113, 0.25);
+    -fx-border-radius: 8px;
+    -fx-padding: 8 10 8 10;
+    -fx-min-height: 36px;
+    -fx-max-width: Infinity;
+    -fx-cursor: hand;
+}
+.sidebar-logout:hover {
+    -fx-background-color: rgba(220, 38, 38, 0.28);
+    -fx-text-fill: #ffffff;
+}
+.sidebar-logout:focused { -fx-border-color: #fca5a5; }
+
+.ai-status { -fx-text-fill: -hub-primary-dark; -fx-font-size: 12px; -fx-font-weight: bold; }
 .ai-pill {
-    -fx-text-fill: -hub-primary-dark;
-    -fx-font-size: 12px;
-    -fx-background-color: -hub-primary-tint;
-    -fx-background-radius: 12px;
-    -fx-padding: 3 10 3 10;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 11px;
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-border-color: rgba(255, 255, 255, 0.22);
+    -fx-border-radius: 999px;
+    -fx-background-radius: 999px;
+    -fx-padding: 4 10 4 10;
     -fx-font-weight: bold;
 }
 
-.scroll-pane, .scroll-pane .viewport { -fx-background-color: transparent; }
+/* Slim ScrollPane & ScrollBar reskin */
+.scroll-pane, .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+.scroll-bar:vertical .thumb, .scroll-bar:horizontal .thumb {
+    -fx-background-color: #cbd5e1;
+    -fx-background-radius: 999px;
+}
+.scroll-bar:vertical .thumb:hover, .scroll-bar:horizontal .thumb:hover {
+    -fx-background-color: #94a3b8;
+}
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
 
-/* Login: split hero - photo brand panel on the left (dark scrim keeps
-   the overlaid text readable), white form card on the right, both
-   centred in the window. */
+/* Login split hero */
 .login-root {
     -fx-alignment: center;
     -fx-spacing: 0;
-    -fx-padding: 48 48 48 48;
+    -fx-padding: 40 40 40 40;
     -fx-background-color: -hub-bg;
 }
-/* Login split card: fixed hero + form proportions (the crop-to-fill
-   photo maths in LoginView depends on these numbers), centred as one
-   card on any window size so fullscreen stays balanced. */
 .login-hero {
     -fx-background-color: #0f3f3b;
-    -fx-background-radius: 12 0 0 12;
-    -fx-min-width: 300px;
-    -fx-pref-width: 300px;
-    -fx-max-width: 300px;
-    -fx-min-height: 400px;
-    -fx-pref-height: 400px;
-    -fx-max-height: 400px;
+    -fx-background-radius: 16 0 0 16;
+    -fx-min-width: 360px;
+    -fx-pref-width: 360px;
+    -fx-max-width: 360px;
+    -fx-min-height: 480px;
+    -fx-pref-height: 480px;
+    -fx-max-height: 480px;
 }
 .login-scrim {
-    -fx-background-color: rgba(15, 63, 59, 0.80);
+    -fx-background-color: linear-gradient(to bottom right, rgba(15, 63, 59, 0.88), rgba(13, 148, 136, 0.72));
+    -fx-background-radius: 16 0 0 16;
 }
 .login-overlay {
-    -fx-padding: 32 28 32 28;
-    -fx-spacing: 8;
+    -fx-padding: 34 30 34 30;
+    -fx-spacing: 10;
 }
 .login-card {
     -fx-background-color: -hub-surface;
-    -fx-background-radius: 0 12 12 0;
-    -fx-padding: 28 32 28 32;
-    -fx-min-width: 360px;
-    -fx-pref-width: 360px;
-    -fx-spacing: 8;
+    -fx-background-radius: 0 16 16 0;
+    -fx-padding: 34 36 34 36;
+    -fx-min-width: 400px;
+    -fx-pref-width: 400px;
+    -fx-min-height: 480px;
+    -fx-spacing: 10;
     -fx-effect: -hub-shadow-lift;
+}
+.dialog-card {
+    -fx-background-color: -hub-surface;
+    -fx-padding: 20 22 20 22;
+    -fx-spacing: 10;
 }
 .login-brand {
     -fx-font-family: -hub-font-display;
@@ -406,71 +682,97 @@
     -fx-text-fill: #ffffff;
 }
 .login-tagline {
-    -fx-text-fill: #e7f6f3;
+    -fx-text-fill: #ccfbf1;
+    -fx-font-size: 14px;
     -fx-wrap-text: true;
-    -fx-max-width: 244;
+    -fx-max-width: 290;
 }
 .login-hero .brand-dot {
     -fx-min-width: 14px;
     -fx-max-width: 14px;
     -fx-min-height: 14px;
     -fx-max-height: 14px;
-    -fx-background-radius: 3px;
+    -fx-background-radius: 4px;
     -fx-background-color: #fdba74;
 }
 .login-feature {
-    -fx-text-fill: #b9d8d4;
+    -fx-text-fill: #e2f5f2;
     -fx-wrap-text: true;
-    -fx-max-width: 244;
-    -fx-padding: 2 0 2 0;
+    -fx-max-width: 260;
+    -fx-font-size: 12.5px;
 }
 .login-heading {
     -fx-font-family: -hub-font-display;
-    -fx-font-size: 20px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
     -fx-text-fill: -hub-ink;
 }
-/* Wordmark: small teal square beside a brand title. */
+
+.icon-field-holder .field {
+    -fx-padding: 4 36 4 10;
+}
+.icon-field-btn {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 4;
+    -fx-min-width: 26px;
+    -fx-min-height: 26px;
+    -fx-cursor: hand;
+}
+.icon-field-btn:hover {
+    -fx-background-color: -hub-primary-soft;
+    -fx-background-radius: 6px;
+}
+
 .brand-dot {
     -fx-min-width: 10px;
     -fx-max-width: 10px;
     -fx-min-height: 10px;
     -fx-max-height: 10px;
-    -fx-background-radius: 2px;
+    -fx-background-radius: 3px;
     -fx-background-color: -hub-primary;
 }
 
-/* Alarm-style time picker steppers: tiny arrows above/below the fields. */
+/* Time picker steppers */
 .stepper-button {
-    -fx-background-color: transparent;
+    -fx-background-color: -hub-surface-subtle;
     -fx-border-color: #cbd5e1;
-    -fx-border-radius: 3px;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
     -fx-text-fill: -hub-ink;
-    -fx-min-height: 24px;
-    -fx-min-width: 40px;
-    -fx-padding: 0 4 0 4;
+    -fx-min-height: 22px;
+    -fx-min-width: 44px;
+    -fx-padding: 2 4 2 4;
     -fx-cursor: hand;
 }
-.stepper-button:hover { -fx-border-color: -hub-muted; }
+.stepper-button:hover {
+    -fx-background-color: -hub-primary-soft;
+    -fx-border-color: -hub-primary;
+}
 .stepper-button:focused { -fx-border-color: -hub-primary-deep; }
 
-/* Browse pagination: "<  2 of 4  >" row pinned to the bottom right. */
+/* Browse pagination */
 .pager {
     -fx-alignment: center-right;
     -fx-padding: 8 0 4 0;
 }
 .pager-button {
-    -fx-background-color: transparent;
+    -fx-background-color: -hub-surface;
     -fx-text-fill: -hub-ink;
-    -fx-font-size: 14px;
-    -fx-min-width: 28px;
-    -fx-min-height: 28px;
-    -fx-background-radius: 6px;
-    -fx-border-color: -hub-muted;
-    -fx-border-radius: 6px;
+    -fx-min-width: 34px;
+    -fx-min-height: 34px;
+    -fx-background-radius: 8px;
+    -fx-border-color: #cbd5e1;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-padding: 4 8 4 8;
     -fx-cursor: hand;
 }
-.pager-button:hover { -fx-background-color: -hub-bg; }
+.pager-button:hover {
+    -fx-background-color: -hub-primary-soft;
+    -fx-border-color: -hub-primary;
+}
 .pager-button:disabled {
     -fx-opacity: 0.35;
     -fx-cursor: default;
@@ -478,18 +780,22 @@
 .pager-label {
     -fx-text-fill: -hub-ink;
     -fx-font-size: 13px;
+    -fx-font-weight: bold;
 }
 
-/* Dialogs and alerts share the warm palette. */
+/* Dialogs & Alerts */
 .dialog-pane {
     -fx-background-color: -hub-surface;
     -fx-text-fill: -hub-ink;
 }
 .dialog-pane .header-panel {
-    -fx-background-color: -hub-bg;
+    -fx-background-color: -hub-surface-subtle;
+    -fx-border-color: transparent transparent -hub-border transparent;
 }
 .dialog-pane .header-panel .label {
     -fx-text-fill: -hub-ink;
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
 }
 .dialog-pane .button {
@@ -499,9 +805,6 @@
     -fx-cursor: hand;
 }
 .dialog-pane .button:hover { -fx-background-color: -hub-primary-dark; }
-/* Quiet buttons inside dialogs must keep their outline look: the rule
-   above would otherwise repaint every .button teal. Later in the file +
-   one extra class beats .dialog-pane .button. */
 .dialog-pane .button.button-quiet {
     -fx-background-color: -hub-surface;
     -fx-text-fill: -hub-ink;
@@ -509,10 +812,9 @@
     -fx-border-width: 2px;
     -fx-border-radius: 8px;
 }
-.dialog-pane .button.button-quiet:hover { -fx-background-color: -hub-surface; }
+.dialog-pane .button.button-quiet:hover { -fx-background-color: -hub-surface-subtle; }
 
-/* Star rating: icon row in the rating dialog (glyphs only when the
-   icon files are unavailable). */
+/* Star rating */
 .star-rating { -fx-cursor: hand; }
 .star-glyph {
     -fx-font-size: 22px;
@@ -520,81 +822,118 @@
     -fx-cursor: hand;
 }
 
-/* Chat dialog: thread list + aligned message bubbles. */
-.chat-scroll, .chat-scroll .viewport { -fx-background-color: -hub-surface; }
-/* Chat input: the send icon overlays the field's right end - a bare
-   glyph with no background, border or shape (reference design). The
-   field's right padding reserves the icon's space so typed text never
-   runs underneath it. */
-.chat-input-holder { }
-.chat-input-holder .field { -fx-padding: 4 34 4 8; }
-/* Chat send icon: fully transparent at rest AND under the dialog-pane
-   .button rule (same specificity trick as button-quiet above) - the
-   glyph floats bare in the field with no chrome. */
+/* Chat dialog */
+.chat-scroll, .chat-scroll .viewport { -fx-background-color: -hub-surface-subtle; }
+.chat-scroll {
+    -fx-border-color: -hub-border;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 6;
+}
+.chat-input-holder .field { -fx-padding: 6 38 6 12; }
 .dialog-pane .button.chat-send,
 .chat-send {
-    -fx-background-color: transparent;
+    -fx-background-color: -hub-primary-soft;
     -fx-border-width: 0;
-    -fx-background-radius: 0;
-    -fx-text-fill: -hub-ink;
-    -fx-padding: 4 0 4 0;
-    -fx-min-height: 22px;
-    -fx-min-width: 22px;
+    -fx-background-radius: 6px;
+    -fx-text-fill: -hub-primary-dark;
+    -fx-padding: 5;
+    -fx-min-height: 26px;
+    -fx-min-width: 26px;
     -fx-cursor: hand;
 }
 .dialog-pane .button.chat-send:hover,
-.chat-send:hover { -fx-background-color: transparent; }
+.chat-send:hover { -fx-background-color: -hub-primary-tint; }
 .dialog-pane .button.chat-send:focused,
 .chat-send:focused {
-    -fx-background-color: transparent;
+    -fx-background-color: -hub-primary-tint;
     -fx-border-color: transparent;
 }
 .chat-bubble-own {
-    -fx-background-color: -hub-primary-tint;
-    -fx-background-radius: 10px;
-    -fx-padding: 6 12 6 12;
-    -fx-text-fill: -hub-primary-deep;
+    -fx-background-color: -hub-primary;
+    -fx-background-radius: 12px 12px 2px 12px;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: #ffffff;
 }
 .chat-bubble-other {
-    -fx-background-color: #f1f5f9;
-    -fx-background-radius: 10px;
-    -fx-padding: 6 12 6 12;
-    -fx-text-fill: #334155;
+    -fx-background-color: -hub-surface;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px 12px 12px 2px;
+    -fx-background-radius: 12px 12px 12px 2px;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: -hub-ink;
 }
-.label-sender { -fx-text-fill: -hub-muted; -fx-font-size: 12px; }
-.label-sender-own { -fx-text-fill: -hub-primary-dark; -fx-font-size: 12px; -fx-font-weight: bold; }
+.label-sender { -fx-text-fill: -hub-muted; -fx-font-size: 11px; }
+.label-sender-own { -fx-text-fill: -hub-primary-dark; -fx-font-size: 11px; -fx-font-weight: bold; }
 
-/* Legacy chat-message retained so old code paths keep styling if the
-   class is still referenced during the transition. */
-.chat-message {
-    -fx-background-color: #f1f5f9;
-    -fx-background-radius: 10px;
-    -fx-padding: 6 12 6 12;
-    -fx-text-fill: #334155;
-}
-
-/* Runner profile row on the requester's errand card: circular avatar
-   (36px) with initials fallback, matching the card's quiet style. */
+/* Runner avatar on requester card */
 .avatar-frame {
     -fx-min-width: 36px;
     -fx-min-height: 36px;
     -fx-max-width: 36px;
     -fx-max-height: 36px;
-    -fx-background-color: #e7f6f3;
+    -fx-background-color: -hub-primary-soft;
     -fx-background-radius: 18px;
 }
 .avatar-initials {
-    -fx-text-fill: #0f766e;
+    -fx-text-fill: -hub-primary-dark;
     -fx-font-weight: bold;
     -fx-font-size: 13px;
 }
 
-/* ---- Plan my day 2.0: numbered instruction steps + action sections ----
-   Step list = 24px numbered circles + ink text (8px rhythm); action
-   headers group the errand cards per stop; leg lines join sections. */
+/* AI Showcase: Plan my day + Recommended errands */
+.ai-banner {
+    -fx-background-color: -hub-surface;
+    -fx-border-color: -hub-primary-tint;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 14 18 14 18;
+    -fx-max-width: 840px;
+    -fx-effect: -hub-shadow;
+}
+.ai-callout {
+    -fx-background-color: -hub-primary-soft;
+    -fx-border-color: -hub-primary-tint;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 12 8 12;
+}
+.conflict-banner {
+    -fx-background-color: -hub-danger-soft;
+    -fx-border-color: #fecaca;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 12 8 12;
+}
+.match-score-pill {
+    -fx-background-color: -hub-primary-soft;
+    -fx-text-fill: -hub-primary-deep;
+    -fx-background-radius: 999px;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.match-score-top {
+    -fx-background-color: -hub-primary;
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 999px;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
 .plan-step {
-    -fx-alignment: baseline-left;
-    -fx-max-width: 768px;
+    -fx-alignment: center-left;
+    -fx-max-width: 840px;
+    -fx-background-color: -hub-surface;
+    -fx-border-color: -hub-border;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 10 14 10 14;
 }
 .plan-step-number {
     -fx-min-width: 24px;
@@ -602,8 +941,8 @@
     -fx-max-width: 24px;
     -fx-max-height: 24px;
     -fx-alignment: center;
-    -fx-background-color: -hub-primary-tint;
-    -fx-text-fill: -hub-primary-deep;
+    -fx-background-color: -hub-primary;
+    -fx-text-fill: #ffffff;
     -fx-background-radius: 12px;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -613,32 +952,66 @@
     -fx-font-size: 13px;
 }
 .plan-action-header {
-    -fx-max-width: 768px;
-    -fx-padding: 8 0 0 0;
+    -fx-max-width: 840px;
+    -fx-padding: 10 0 2 0;
+}
+.timeline-dot {
+    -fx-min-width: 12px;
+    -fx-max-width: 12px;
+    -fx-min-height: 12px;
+    -fx-max-height: 12px;
+    -fx-background-color: -hub-primary;
+    -fx-background-radius: 6px;
 }
 .plan-leg {
-    -fx-padding: 2 0 2 24;
-    -fx-max-width: 768px;
+    -fx-padding: 4 0 4 18;
+    -fx-max-width: 840px;
 }
 
-/* ---- weekly performance report popup ---- */
+/* Profile & Cropper */
+.profile-card {
+    -fx-background-color: -hub-surface;
+    -fx-background-radius: 12px;
+    -fx-border-color: -hub-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-padding: 18 20 18 20;
+    -fx-max-width: 840px;
+    -fx-effect: -hub-shadow;
+}
+.profile-stat-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-muted;
+}
+.profile-stat-value {
+    -fx-font-family: -hub-font-display;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -hub-ink;
+}
+.profile-history-row {
+    -fx-padding: 12 0 12 0;
+}
+.profile-history-row-ruled {
+    -fx-padding: 12 0 12 0;
+    -fx-border-color: -hub-border transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+.crop-area {
+    -fx-background-color: #0f172a;
+}
+
+/* Weekly performance report popup */
 .report-scorecard {
     -fx-background-color: #ffffff;
     -fx-border-color: -hub-hairline;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
-    -fx-padding: 10 14 10 14;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 12 16 12 16;
     -fx-min-width: 120px;
 }
 .report-bar {
     -fx-background-color: -hub-primary;
     -fx-background-radius: 6px;
-}
-.badge-new {
-    -fx-background-color: -hub-primary-tint;
-    -fx-text-fill: -hub-primary-deep;
-}
-.badge-refreshed {
-    -fx-background-color: #ffedd5;
-    -fx-text-fill: #9a3412;
 }
