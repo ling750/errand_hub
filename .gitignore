@@ -17,5 +17,5 @@ target/
 .ilmu/
 .ilmucode/
 data/sync_state.txt
-.gemini/
+.codex/
 .agents/
