@@ -1,16 +1,6 @@
-E001|huiling|yihan|test|test|Faculty of Law|New Chancellery|2026-12-16 14:00|2.0|Completed|1|
-E002|huiling|yihan|123|12|Faculty of Business & Economics|KK6|2026-12-15 16:00|3.0|Completed|0|
-E003|huiling|yihan|12|12|HIR Building|KK5|2027-01-06 12:00|5.0|Completed|1|2026-12-09 15:23
-E004|huiling|yihan|asd|asd|UM Arena|KK6|2026-12-16 12:00|2.0|Completed|1|
-E005|huiling||sdff|sdf|KK3|KK7|2026-12-15 14:00|2.0|Pending|1|
-E006|huiling||asd|asd|KK4|UM Arena|2026-12-30 08:00|3.0|Pending|0|
-E007|huiling||asd|asd|DTC|KK9|2026-12-25 12:00|2.0|Pending|1|
-E008|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1|
-E009|huiling|yihan|asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Completed|1|
-E010|huiling||asd|asd|KK4|KK12|2026-12-30 09:56|2.0|Pending|1|
-E011|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1|
-E012|huiling|yihan|asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Completed|1|
-E013|yihan|huiling|dd|dd|KK5|Same as pickup|2026-12-10 14:00|2.0|Completed|1|2026-12-09 15:57
-E014|huiling||12|12|Varsity Mall|KK8|2026-12-17 12:00|200.0|Cancelled|0|
-E015|huiling|yihan|asdf|afd|Faculty of Law|UM Central|2026-12-18 12:00|122.0|Completed|0|
-E016|huiling||12|12|KK4|Faculty of Computer Science & Information Technology|2026-12-11 09:00|200.0|Cancelled|0|
+E001|huiling||Parcel pickup|Help collecting my parcel from boxplus|KK5|Same as pickup|2026-12-10 13:00|2.0|Pending|1|
+E002|huiling||buy panadol|can someone pls help me buy panadol and deliver to my room. im too sick|KK12|Same as pickup|2026-12-10 12:00|3.0|Pending|1|
+E003|yihan||Food delivery|Buy beef mee tarik for me from Novi cafe|UM Central|KK8|2026-12-10 13:00|3.0|Pending|0|
+E004|elin||food delivery|buy me nasi ayam kunyit from kk7!!|KK7|Faculty of Computer Science & Information Technology|2026-12-10 12:30|3.0|Pending|0|
+E005|elin||grocery|anyone going out? can help me buy some apple and bread? chat for details|KL Gate|KK7|2026-12-13 21:00|5.0|Pending|0|
+E006|xinjun||collect tumbler|can anyone help me collect my water tumbler? I left it at cafe of engineering fac...|Faculty of Engineering|KK5|2026-12-10 20:15|3.0|Pending|1|

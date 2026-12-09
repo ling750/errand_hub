@@ -62,3 +62,15 @@ Faculty of Pharmacy|Varsity Mall|1830.6
 KK8|KK4|762.7
 Faculty of Computer Science & Information Technology|Main Library|1195.7
 Academy of Malay Studies|KK5|2068.7
+Academy of Malay Studies|UM Central|846.7
+Academy of Malay Studies|KK7|142.7
+Academy of Malay Studies|KL Gate|1891.9
+Academy of Malay Studies|Faculty of Engineering|2576.8
+UM Central|KK8|1303.0
+KK7|Faculty of Computer Science & Information Technology|403.2
+KL Gate|KK7|1862.0
+Faculty of Engineering|KK5|1623.8
+KK5|UM Central|2340.3
+KK5|KK7|2720.5
+KK5|KL Gate|1042.4
+KK5|Faculty of Engineering|1727.4
