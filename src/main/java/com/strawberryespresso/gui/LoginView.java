@@ -123,8 +123,11 @@ public class LoginView {
                 ? "AI planner online" : "AI offline - planner falls back to deadline order");
         aiStatus.getStyleClass().add("ai-pill");
 
+        Label cloudStatus = new Label(hub.cloudStatus());
+        cloudStatus.getStyleClass().add("ai-pill");
+
         overlay.getChildren().addAll(brandRow, tagline, feature1, feature2, feature3,
-                spacer, aiStatus);
+                spacer, aiStatus, cloudStatus);
         hero.getChildren().add(overlay);
         return hero;
     }

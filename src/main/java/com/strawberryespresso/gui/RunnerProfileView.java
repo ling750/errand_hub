@@ -15,7 +15,6 @@ import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.util.List;
 import java.util.function.BiConsumer;
 
 public class RunnerProfileView extends VBox {

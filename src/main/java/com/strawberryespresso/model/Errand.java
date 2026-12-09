@@ -60,4 +60,12 @@ public class Errand {
     public void setRunnerId(String runnerId) { this.runnerId = runnerId; }
     public void setStatus(String status) { this.status = status; }
     public void setUrgent(boolean urgent) { this.urgent = urgent; }
+
+    // cloud-sync merge support: rebuild a record from its stored line
+    public void setCategory(String category) { this.category = category; }
+    public void setDescription(String description) { this.description = description; }
+    public void setPickupLocation(String pickupLocation) { this.pickupLocation = pickupLocation; }
+    public void setDropoffLocation(String dropoffLocation) { this.dropoffLocation = dropoffLocation; }
+    public void setDeadline(String deadline) { this.deadline = deadline; }
+    public void setPayment(double payment) { this.payment = payment; }
 }

@@ -40,12 +40,15 @@ public class ErrandHubService {
     private String travelMode = RouteService.MODE_WALK; // ranking/planning travel mode
 
     public ErrandHubService() {
+        com.strawberryespresso.cloud.CloudSync.configure();
         users = new UserController();
         errands = new ErrandController();
         ratings = new RatingController();
         payments = new PaymentController();
         messages = new MessageController();
         saved = new SavedController();
+        pullCloudMerges();
+        bootstrapCloudPush();
         routes = new RouteService();
         matching = new MatchingService(errands, ratings, routes);
 
@@ -63,6 +66,85 @@ public class ErrandHubService {
     /** True when the AI service is configured; false = fallback mode. */
     public boolean isAiAvailable() {
         return ai != null;
+    }
+
+    /** True when cloud sync is configured in config.txt (FIREBASE_DB_URL). */
+    public boolean isCloudAvailable() {
+        return com.strawberryespresso.cloud.CloudSync.isConfigured();
+    }
+
+    /** Human-readable cloud status for the startup line and login screen. */
+    public String cloudStatus() {
+        return com.strawberryespresso.cloud.CloudSync.statusText();
+    }
+
+    /**
+     * Startup cloud merge (last-write-wins): pulls every store and applies
+     * only cloud records whose updatedAt stamp is strictly newer than the
+     * local record's stamp (persisted in data/sync_state.txt across runs).
+     * The merged stores are then rewritten to the local txt files.
+     * Note: saved/bookmarks, availability and baseLocation are retired
+     * features and are NOT synced.
+     */
+    private void pullCloudMerges() {
+        mergeStore("users");
+        mergeStore("errands");
+        mergeStore("ratings");
+        mergeStore("payments");
+        mergeStore("messages");
+    }
+
+    private void mergeStore(String store) {
+        com.strawberryespresso.cloud.CloudSync.Records cloud =
+                com.strawberryespresso.cloud.CloudSync.pull(store);
+        if (cloud == null) return; // offline or empty store: stay local
+
+        boolean applied = false;
+        for (int i = 0; i < cloud.ids.length; i++) {
+            long local = com.strawberryespresso.cloud.CloudSync.stampOf(store, cloud.ids[i]);
+            if (cloud.updated[i] <= local) continue; // local copy is current or newer
+            if ("users".equals(store)) {
+                String avatar = com.strawberryespresso.cloud.CloudSync.avatarOf(cloud.raw[i]);
+                users.applyCloudRecord(cloud.ids[i], cloud.fields[i], avatar);
+            } else if ("errands".equals(store)) {
+                errands.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
+            } else if ("ratings".equals(store)) {
+                ratings.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
+            } else if ("payments".equals(store)) {
+                payments.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
+            } else if ("messages".equals(store)) {
+                messages.applyCloudRecord(cloud.ids[i], cloud.fields[i]);
+            }
+            com.strawberryespresso.cloud.CloudSync.setStamp(store, cloud.ids[i], cloud.updated[i]);
+            applied = true;
+        }
+        if (applied) rewriteStoreFile(store);
+    }
+
+    /** Rewrites the local txt of one store after a merge (full save). */
+    private void rewriteStoreFile(String store) {
+        if ("users".equals(store)) users.saveMerged();
+        else if ("errands".equals(store)) errands.saveMerged();
+        else if ("ratings".equals(store)) ratings.saveMerged();
+        else if ("payments".equals(store)) payments.saveMerged();
+        else if ("messages".equals(store)) messages.saveMerged();
+    }
+
+    /**
+     * One-time per run: syncs every store so a fresh cloud database is
+     * bootstrapped with the machine's full local data (pushAll pushes
+     * records the cloud has never seen, even unchanged ones) while an
+     * up-to-date cloud stays untouched. User push needs an explicit call
+     * because users.save() normally only runs on register/role/profile
+     * changes; the other controllers save on every mutation anyway.
+     */
+    private void bootstrapCloudPush() {
+        if (!com.strawberryespresso.cloud.CloudSync.isConfigured()) return;
+        users.syncAll();
+        errands.syncAll();
+        ratings.syncAll();
+        payments.syncAll();
+        messages.syncAll();
     }
 
     // ---- step 0: account management ----
@@ -274,12 +356,11 @@ public class ErrandHubService {
     }
 
     /**
-     * Asks the LLM for a short friendly VERDICT for each ranked errand.
-     * The deterministic explanation (payment, to-pickup time, total
-     * completion time) is ALWAYS kept verbatim — the AI's verdict is
-     * prepended to it, so the required facts can never be lost and the
-     * AI adds only wording (scores/ranking/times never AI-decided).
-     * AI failure is non-fatal: the facts-only sentence stands alone.
+     * Asks the LLM for a very short verdict per ranked errand. The shown
+     * line is: "<score>/100 — <verdict>. <facts>" (HL: score first,
+     * reasoning short). The deterministic facts sentence is ALWAYS kept
+     * verbatim; the AI adds wording only (scores/times never AI-decided).
+     * AI failure is non-fatal: the facts line stands alone.
      */
     private void rewriteErrandExplanations(com.strawberryespresso.model.Runner runner,
                                            MatchResult[] ranked, String origin) {
@@ -294,24 +375,39 @@ public class ErrandHubService {
                 + ") asked which campus errands to pick up.\n" + facts
                 + "For each errand above, in the same order, reply with exactly one line: "
                 + "ErrandId: verdict\n"
-                + "where verdict is a very short phrase (max 12 words) judging how good "
-                + "this errand is for the runner right now (e.g. \"great pick - close and "
-                + "pays well\", \"worth the trip for the payment\"). Do NOT restate the "
-                + "payment or times - the system sentence already shows them. "
-                + "Output nothing else.";
+                + "where verdict is a VERY SHORT phrase (max 6 words) judging this errand "
+                + "for the runner (e.g. \"great pick\", \"pays well\", \"far for the pay\"). "
+                + "Do NOT restate the score, payment or times. Output nothing else.";
 
         try {
             String reply = ai.ask(prompt);
             for (int i = 0; i < ranked.length; i++) {
-                String verdict = extractReasonFor(reply, ranked[i].getErrand().getErrandId());
+                // HL: the closest pickup IS the verdict — "near pickup" wins
+                // over whatever the LLM said (e.g. "pays well"). MatchingService
+                // marks the nearest errand with a [NEAREST] prefix (stripped here).
+                String factLine = ranked[i].getExplanation();
+                boolean nearest = factLine.startsWith("[NEAREST]");
+                if (nearest) factLine = factLine.substring("[NEAREST]".length());
+                String verdict = nearest ? "near pickup"
+                        : extractReasonFor(reply, ranked[i].getErrand().getErrandId());
                 if (verdict != null && !verdict.isEmpty()) {
-                    String sentence = verdict.endsWith(".") || verdict.endsWith("!")
+                    String phrase = verdict.endsWith(".") || verdict.endsWith("!")
                             ? verdict : verdict + ".";
-                    ranked[i].setExplanation(sentence + " " + ranked[i].getExplanation());
+                    ranked[i].setExplanation(ranked[i].getScore() + "/100 — "
+                            + phrase + " " + factLine);
+                } else {
+                    ranked[i].setExplanation(factLine);
                 }
             }
         } catch (AIServiceException ex) {
             // AI wording is optional; keep the deterministic explanations
+            // (strip markers so they never reach the UI)
+            for (int i = 0; i < ranked.length; i++) {
+                String factLine = ranked[i].getExplanation();
+                if (factLine.startsWith("[NEAREST]")) {
+                    ranked[i].setExplanation(factLine.substring("[NEAREST]".length()));
+                }
+            }
         }
     }
 

@@ -14,7 +14,7 @@ Before running the app, make sure you have:
 2. **Maven 3.9+** — check with `mvn -version`.
    - Windows/macOS/Linux installer: https://maven.apache.org/download.cgi
    - If you use NetBeans (see below) you do **not** need to install Maven separately.
-3. **An API key** — see the "Enabling AI features" section below. The app runs fine without it; AI features will simply show a fallback message. If you are UM students, you can create API keys in ILMU Console to use ILMU AI with sponsored credit.
+3. **An API key** — see the "Enabling AI features" section below. The app runs fine without it; AI features will simply show a fallback message. If you are UM students, you can create an API key in ILMU Console to use ILMU AI with sponsored credit.
 
 ## How to run
 
@@ -46,16 +46,7 @@ The app opens in the **graphical interface (JavaFX)** by default. A text console
 2. **File → Open Project…** and select this folder (`hackathon`). NetBeans recognises it as a Maven project automatically.
 3. Right-click the project → **Run**.
 
-### Option C — Compile manually with javac (no Maven at all)
-
-1. From the project folder (requires the JavaFX SDK download from https://openjfx.io — the Maven route above handles this automatically):
-   ```
-   mkdir -p out
-   javac -d out --module-path <path-to-javafx-sdk>/lib --add-modules javafx.controls,javafx.graphics \
-     -cp "<path-to-javafx-sdk>/lib/*" src/main/java/com/strawberryespresso/*.java src/main/java/com/strawberryespresso/*/*.java
-   java -cp "out;<path-to-javafx-sdk>/lib/*" com.strawberryespresso.Main
-   ```
-   (use `:` instead of `;` in the classpath on macOS/Linux)
+**for other IDE, it follows a similar process as NetBeans, but you should have Maven installed beforehand**
 
 ## Enabling AI features 
 
@@ -79,6 +70,7 @@ src/main/java/com/strawberryespresso/
 ├── Main.java                  # entry point: GUI by default, "console" arg for the text menu
 ├── model/                      # User, Requester, Runner, Errand, Rating, Payment, ...
 ├── controller/                 # business logic: ErrandHubService facade + controllers
+├── cloud/                      # CloudSync: Firebase Realtime DB REST push/pull
 ├── ai/                         # AIHelper, JsonUtil + AIServiceException
 ├── exception/                  # InvalidInputException, ErrandNotFoundException, BusinessRuleException
 ├── ui/                         # Scanner console menu

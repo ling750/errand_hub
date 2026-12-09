@@ -1,24 +1,34 @@
 package com.strawberryespresso.controller;
 
+import com.strawberryespresso.cloud.CloudSync;
 import com.strawberryespresso.fileio.TextFileUtil;
 import com.strawberryespresso.model.Errand;
 
 /**
  * Manages errands in plain arrays (no Collections). Persists to errands.txt:
  * errandId|requesterId|runnerId|category|description|pickupLocation|dropoffLocation|deadline|payment|status|urgent
+ * Every save also mirrors changed records to the cloud (CloudSync) so all
+ * machines converge on the same errand history (last-write-wins).
  */
 public class ErrandController {
 
+    private boolean pushSuppressed = false; // true during saveMerged
+
     private static final String FILE = "data/errands.txt";
+    private static final String STORE = "errands";
 
     private Errand[] errands;
     private int errandCount;
     private int nextId;
+    private long[] updated;      // per-record updatedAt for cloud sync (LWW)
+    private String[] lineCache;  // last-written txt line per record; null = new
 
     public ErrandController() {
         errands = new Errand[200];
         errandCount = 0;
         nextId = 1;
+        updated = new long[200];
+        lineCache = new String[200];
         load();
     }
 
@@ -160,7 +170,9 @@ public class ErrandController {
                                   parsePayment(f[8]), urgent);
             e.setRunnerId(f[2]);
             e.setStatus(f[9]);
-            errands[errandCount++] = e;
+            errands[errandCount] = e;
+            lineCache[errandCount] = line; // unchanged since last disk write
+            errandCount++;
             // keep nextId ahead of any loaded id like E012
             int num = extractIdNumber(f[0]);
             if (num >= nextId) nextId = num + 1;
@@ -169,6 +181,9 @@ public class ErrandController {
 
     void save() {
         String[] lines = new String[errandCount];
+        String[] ids = new String[errandCount];
+        long[] stamps = new long[errandCount];
+        long now = System.currentTimeMillis();
         for (int i = 0; i < errandCount; i++) {
             Errand e = errands[i];
             lines[i] = TextFileUtil.joinFields(new String[] {
@@ -177,8 +192,69 @@ public class ErrandController {
                     e.getDropoffLocation(), e.getDeadline(),
                     String.valueOf(e.getPayment()), e.getStatus(),
                     e.isUrgent() ? "1" : "0"});
+            // stamp + push only records whose line actually changed
+            if (lineCache[i] == null || !lineCache[i].equals(lines[i])) {
+                updated[i] = now;
+                lineCache[i] = lines[i];
+            }
+            ids[i] = e.getErrandId();
+            stamps[i] = updated[i];
         }
         TextFileUtil.writeLines(FILE, lines);
+        if (!pushSuppressed) CloudSync.pushAll(STORE, ids, lines, stamps);
+    }
+
+    /**
+     * Cloud pull support: applies one merged record line (full txt format),
+     * updating an existing errand or appending a new one. Called by
+     * ErrandHubService after a startup merge, before the txt is rewritten.
+     */
+    public void applyCloudRecord(String id, String line) {
+        String[] f = TextFileUtil.splitFields(line);
+        if (f.length < 10) return;
+        boolean urgent = f.length >= 11 && "1".equals(f[10].trim());
+        for (int i = 0; i < errandCount; i++) {
+            if (errands[i].getErrandId().equals(id)) {
+                Errand e = errands[i];
+                e.setRunnerId(f[2]);
+                e.setCategory(f[3]);
+                e.setDescription(f[4]);
+                e.setPickupLocation(f[5]);
+                e.setDropoffLocation(f[6]);
+                e.setDeadline(f[7]);
+                e.setPayment(parsePayment(f[8]));
+                e.setStatus(f[9]);
+                e.setUrgent(urgent);
+                lineCache[i] = line;
+                return;
+            }
+        }
+        if (errandCount >= errands.length) return;
+        Errand e = new Errand(id, f[1], f[3], f[4], f[5], f[6], f[7],
+                              parsePayment(f[8]), urgent);
+        e.setRunnerId(f[2]);
+        e.setStatus(f[9]);
+        errands[errandCount] = e;
+        lineCache[errandCount] = line;
+        errandCount++;
+        int num = extractIdNumber(id);
+        if (num >= nextId) nextId = num + 1;
+    }
+
+    /** Current line image of one errand (for building the local merge input). */
+    public String lineAt(int i) {
+        String[] lines = new String[errandCount];
+        for (int k = 0; k < errandCount; k++) lines[k] = lineOf(errands[k]);
+        return i < errandCount ? lines[i] : null;
+    }
+
+    private String lineOf(Errand e) {
+        return TextFileUtil.joinFields(new String[] {
+                e.getErrandId(), e.getRequesterId(), e.getRunnerId() == null ? "" : e.getRunnerId(),
+                e.getCategory(), e.getDescription(), e.getPickupLocation(),
+                e.getDropoffLocation(), e.getDeadline(),
+                String.valueOf(e.getPayment()), e.getStatus(),
+                e.isUrgent() ? "1" : "0"});
     }
 
     private double parsePayment(String s) {
@@ -201,6 +277,29 @@ public class ErrandController {
             return Integer.parseInt(digits);
         } catch (NumberFormatException e) {
             return 0;
+        }
+    }
+
+    /**
+     * Cloud-sync support: rewrites the local txt AND pushes records the
+     * cloud has never seen (bootstrap of a fresh database). Changed
+     * records push normally; unchanged ones only bootstrap once.
+     */
+    void syncAll() {
+        save();
+    }
+
+    /**
+     * Cloud-merge support: rewrites the local txt after a startup cloud
+     * merge WITHOUT pushing (records came from the cloud; their stamps
+     * stay unchanged so they are not bounced back).
+     */
+    void saveMerged() {
+        pushSuppressed = true;
+        try {
+            save();
+        } finally {
+            pushSuppressed = false;
         }
     }
 }

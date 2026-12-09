@@ -95,6 +95,59 @@ public final class JsonUtil {
         return result;
     }
 
+    /** Extracts a whole-number property value (timestamps), 0 if absent/bad. */
+    public static long extractLong(String json, String property) {
+        int idx = findValueStart(json, property);
+        if (idx < 0) return 0;
+        int end = idx;
+        while (end < json.length() && "+-0123456789".indexOf(json.charAt(end)) >= 0) {
+            end++;
+        }
+        try {
+            return Long.parseLong(json.substring(idx, end));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Splits a JSON object into its top-level property snippets, e.g.
+     * splitObject("{\"u1\":{...},\"u2\":{...}}") -> {"\"u1\":{...}", "\"u2\":{...}"}.
+     * Tracks nested braces and string literals so record bodies containing
+     * braces/commas stay intact. Used by CloudSync to read the RTDB dump.
+     */
+    public static String[] splitObject(String json) {
+        String body = json.trim();
+        if (body.startsWith("{")) body = body.substring(1);
+        if (body.endsWith("}")) body = body.substring(0, body.length() - 1);
+
+        String[] temp = new String[400];
+        int n = 0;
+        int depth = 0;
+        boolean inString = false;
+        int start = 0;
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (inString) {
+                if (c == '\\') i++; // skip escaped char
+                else if (c == '"') inString = false;
+            } else if (c == '"') {
+                inString = true;
+            } else if (c == '{' || c == '[') {
+                depth++;
+            } else if (c == '}' || c == ']') {
+                depth--;
+            } else if (c == ',' && depth == 0) {
+                if (n < temp.length) temp[n++] = body.substring(start, i);
+                start = i + 1;
+            }
+        }
+        if (start < body.length() && n < temp.length) temp[n++] = body.substring(start);
+        String[] result = new String[n];
+        for (int k = 0; k < n; k++) result[k] = temp[k];
+        return result;
+    }
+
     /** Locates the first character of a property's value (after the colon). */
     private static int findValueStart(String json, String property) {
         String needle = "\"" + property + "\"";

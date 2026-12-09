@@ -1,12 +1,4 @@
 API_KEY=YOUR_API_KEY_HERE
-API_ENDPOINT=https://api.ilmu.ai/v1/chat/completions
-MODEL=ilmu-mini-v3.3
-# Optional: public IP geolocation endpoint used for runner location
-# detection (no API key needed). Any service replying with JSON fields
-# status/lat/lon/city works.
-# LOCATION_ENDPOINT=http://ip-api.com/json?fields=status,lat,lon,city
-# Optional: OSRM routing server used to measure real travel distances
-# between campus landmarks (no API key needed). Distances are cached in
-# data/walk_times.txt; if unreachable, a calibrated offline formula is
-# used instead.
-# ROUTE_ENDPOINT=http://router.project-osrm.org
+API_ENDPOINT=YOUR_API_ENDPOINT (e.g. https://api.ilmu.ai/v1/chat/completions)
+MODEL=YOUR_CHOSEN_MODEL (e.g. ilmu-mini-v3.3)
+FIREBASE_DB_URL=https://errandhub-60c04-default-rtdb.asia-southeast1.firebasedatabase.app/

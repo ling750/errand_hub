@@ -48,6 +48,9 @@ public abstract class User {
     /** Password exposed for file persistence only; never display it in the UI. */
     public String getPasswordForFile() { return password; }
 
+    /** Password write-back used only by the cloud-sync merge. */
+    public void setPasswordForFile(String password) { this.password = password; }
+
     /** Polymorphic dashboard summary; overridden by each subclass. */
     public abstract String getDashboardSummary();
 

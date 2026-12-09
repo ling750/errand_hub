@@ -28,6 +28,7 @@ public class Main {
         System.out.println(hub.isAiAvailable()
                 ? "AI: ONLINE (ilmu.ai reachable)"
                 : "AI: OFFLINE - features fall back to deterministic mode");
+        System.out.println("Cloud: " + hub.cloudStatus());
 
         if (args.length > 0 && args[0].equalsIgnoreCase("console")) {
             new ConsoleMenu(hub).run();

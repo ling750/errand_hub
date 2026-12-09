@@ -14,8 +14,6 @@ package com.strawberryespresso.controller;
  * capture, so it is added explicitly.
  */
 
-import java.util.ArrayList;
-import java.util.List;
 
 public class CampusMap {
 
@@ -154,15 +152,20 @@ public class CampusMap {
             return new String[0];
         }
 
-        List<String> matches = new ArrayList<>();
+        String[] temp = new String[LANDMARKS.length];
+        int count = 0;
 
         for (int i = 0; i < LANDMARKS.length; i++) {
             if (CATEGORIES[i].equalsIgnoreCase(category.trim())) {
-                matches.add(LANDMARKS[i]);
+                temp[count++] = LANDMARKS[i];
             }
         }
 
-        return matches.toArray(new String[0]);
+        String[] matches = new String[count];
+        for (int i = 0; i < count; i++) {
+            matches[i] = temp[i];
+        }
+        return matches;
     }
 
     // Return all landmark names.

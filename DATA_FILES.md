@@ -2,6 +2,14 @@
 
 All data is stored in plain text files using `|` as field separator (any `|` inside a field is stored as `/`). Every file is loaded at startup and fully rewritten after each change. Empty files mean no records.
 
+## Cloud sync (optional, data/sync_state.txt)
+
+When `FIREBASE_DB_URL` is set in config.txt, every record of users / errands / ratings / payments / messages is mirrored to a Firebase Realtime Database (REST, `cloud/CloudSync.java`) after each save, and newer cloud records are merged back on startup. Conflicts are resolved per record by **last write wins**: the record with the newest `updatedAt` timestamp wins. Saved/bookmarks, availability and base location are retired features and are **not** synced; the cloud user record omits those fields (6 fields: `userId|name|password|userType|activeRole|photoPath`).
+
+- **data/sync_state.txt** — one line per record: `store|recordId|lastKnownStamp` (e.g. `errands|E001|1796786600000`). It remembers each record's last synced timestamp across restarts so the startup merge can tell which copy (local or cloud) is newer. Machine-local; not synced itself.
+- **Cloud record shape** — each cloud node under `/<store>/<id>` holds `{ "f": "<the record line>", "t": <updatedAt epoch ms> }`; user nodes additionally carry `"a": "<avatar PNG as base64>"`, which each machine writes to its own `data/avatars/` folder (photoPath is remapped to the local copy on pull). On the first run against a fresh cloud database, the app bootstraps it with the machine's full local store.
+- **Offline** — no URL configured, network down, or database unreachable: the app runs purely from the local txt files (`Cloud sync off/offline` status), exactly as without this feature.
+
 ## data/users.txt — one line per user
 
 | Field | Meaning |
@@ -86,6 +94,6 @@ nothing is written to this file.
 
 ## Other files
 
-- **config.txt** — `API_KEY=...`, `API_ENDPOINT=...`, `MODEL=...`, plus optional `LOCATION_ENDPOINT=` (IP geolocation) and `ROUTE_ENDPOINT=` (OSRM routing server) overrides (gitignored; real key never committed; evaluators copy `config.example.txt`).
+- **config.txt** — `API_KEY=...`, `API_ENDPOINT=...`, `MODEL=...`, optional `LOCATION_ENDPOINT=` (IP geolocation) and `ROUTE_ENDPOINT=` (OSRM routing server) overrides, and optional `FIREBASE_DB_URL=` / `FIREBASE_AUTH_SECRET=` for cloud sync (gitignored; real keys never committed; evaluators copy `config.example.txt`).
 - **ai_log.txt** — timestamped log of every AI prompt and reply shown to a user (appended, never cleared).
 - **reports/report_<userId>.txt** — generated runner earnings reports.

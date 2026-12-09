@@ -109,7 +109,13 @@ public class MatchingService {
                     + urgencyScore + deadlineScore + requesterScore;
 
             String explanation = buildErrandExplanation(e, travelMin, travelMode,
-                    deadlineScore, avg);
+                    deadlineScore, avg,
+                    isNearestPickup(origin, travelMode, openErrands, runner, travelMin));
+            // marker read by the facade's AI-verdict pass (stripped before display):
+            // this errand has the closest pickup, so its verdict says "near pickup"
+            if (isNearestPickup(origin, travelMode, openErrands, runner, travelMin)) {
+                explanation = "[NEAREST]" + explanation;
+            }
             temp[n++] = new MatchResult(e, Math.round(total * 10.0) / 10.0, explanation);
         }
 
@@ -117,15 +123,32 @@ public class MatchingService {
     }
 
     /**
-     * Plain-language reason for one ranked errand (runner view). States
-     * explicitly: (1) travel time from the runner's location to the
-     * pickup, (2) total time to complete (to pickup, do the task, then to
-     * drop-off — the drop-off leg is part of the job), and (3) the
-     * payment. HL: these three facts must be visible on every
-     * recommendation, spelled out in minutes (never the bare "m" unit).
+     * True when this errand's pickup is the closest one in the ranked set
+     * (ties included). Used only to word the AI VERDICT as "near pickup"
+     * (HL) — the facts line always shows the real minutes.
+     */
+    private boolean isNearestPickup(String origin, String travelMode,
+                                    Errand[] openErrands, Runner runner, double travelMin) {
+        if (travelMin < 0) return false;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < openErrands.length; i++) {
+            Errand e = openErrands[i];
+            if (e.getRequesterId().equals(runner.getUserId())) continue;
+            if (!Errand.STATUS_PENDING.equals(e.getStatus())) continue;
+            double t = routes.travelMinutes(origin, e.getPickupLocation(), travelMode);
+            if (t >= 0 && t < nearest) nearest = t;
+        }
+        return travelMin <= nearest;
+    }
+
+    /**
+     * Short fact line for one ranked errand (runner view). Match SCORE
+     * FIRST (HL), then the three required facts compressed to phrases:
+     * price, to-pickup travel time, total completion time.
      */
     private String buildErrandExplanation(Errand e, double travelMin, String travelMode,
-                                          double deadlineScore, double requesterAvg) {
+                                          double deadlineScore, double requesterAvg,
+                                          boolean nearestPickup) {
         String verb = RouteService.MODE_BIKE.equalsIgnoreCase(travelMode)
                 ? "cycle" : RouteService.MODE_DRIVE.equalsIgnoreCase(travelMode)
                 ? "drive" : "walk";
@@ -137,25 +160,18 @@ public class MatchingService {
         double totalMin = (travelMin < 0 ? 10 : travelMin) + CATEGORY_MINUTES_DEFAULT + dropoffMin;
 
         StringBuilder s = new StringBuilder();
-        s.append(e.getErrandId()).append(" pays RM ")
-          .append(String.format("%.2f", e.getPayment()));
+        s.append("RM ").append(String.format("%.2f", e.getPayment()));
         if (travelMin >= 0) {
-            s.append(", about ").append(minutesText(travelMin)).append(" ").append(verb)
-             .append(" from your location to the pickup point");
-        } else {
-            s.append(", pickup location unknown on the campus map");
+            s.append(" · ").append(minutesText(travelMin)).append(" ").append(verb)
+             .append(" to pickup");
         }
-        s.append("; total time to complete the errand about ").append(minutesText(totalMin))
-          .append(e.isOnSite()
-                  ? " (the whole job is on-site at the pickup)"
-                  : " (to the pickup, do the task, then about ")
-          .append(e.isOnSite() ? "" : minutesText(dropoffMin) + " " + verb + " to the drop-off)");
-        if (e.isUrgent()) s.append(", flagged urgent");
+        s.append(" · ").append(minutesText(totalMin)).append(" total")
+          .append(e.isOnSite() ? " (on-site)" : "");
         if (requesterAvg > 0) {
-            s.append(", requester rated ").append(String.format("%.1f", requesterAvg)).append("/5");
+            s.append(" · requester ").append(String.format("%.1f", requesterAvg)).append("/5");
         }
-        if (deadlineScore == 0) s.append(" (warning: may not be completable before the deadline)");
-        return s.toString() + ".";
+        if (deadlineScore == 0) s.append(" · may miss deadline");
+        return s.toString();
     }
 
     /** Minutes spelled out: "18 min" / "1 h 30 min" / "2 h" (never bare "m"). */

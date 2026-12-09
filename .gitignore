@@ -16,3 +16,4 @@ target/
 # ILMUcode internal
 .ilmu/
 .ilmucode/
+data/sync_state.txt

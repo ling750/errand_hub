@@ -1,5 +1,5 @@
 huiling|Hui Ling|pass123|RQ|REQUESTER|||file:/C:/Users/huili/OneDrive/Documents/hackathon/data/avatars/avatar_1796730987992.png
-yihan|Yi Han|pass123|RQ|REQUESTER|||
+yihan|Yi Han|pass123|RN|RUNNER|1||
 elin|Elin Lim|pass123|RN|RUNNER|1||
 xinjun|Cheng Xin Jun|pass123|RQ|REQUESTER|||
 guismoke|Gui Smoke|pass123|RQ|REQUESTER|||

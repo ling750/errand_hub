@@ -589,19 +589,18 @@ public class RunnerDashboard {
         rankLabel.getStyleClass().add("label-rowhead");
         Label chip = new Label(e.getCategory());
         chip.getStyleClass().add("chip-category");
-        Label score = new Label("match " + String.format("%.0f/100", m.getScore()));
-        score.getStyleClass().add("label-muted");
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         Label pay = new Label("RM " + String.format("%.2f", e.getPayment()));
         pay.getStyleClass().add("label-price");
-        head.getChildren().addAll(rankLabel, chip, score, urgentBadge(e), spacer, pay);
+        head.getChildren().addAll(rankLabel, chip, urgentBadge(e), spacer, pay);
 
         Label desc = new Label(e.getCategory() + " - " + e.getDescription());
         desc.getStyleClass().add("errand-desc");
         desc.setWrapText(true);
         desc.setMaxWidth(736);
 
+        // score leads the reasoning line (HL): "85/100 — verdict. facts"
         Label why = new Label(m.getExplanation());
         why.setWrapText(true);
         why.setMaxWidth(736);
