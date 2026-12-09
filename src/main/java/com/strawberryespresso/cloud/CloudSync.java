@@ -121,6 +121,17 @@ public final class CloudSync {
     }
 
     /**
+     * Removes one record from the cloud (REST DELETE) and clears its
+     * stamp. Used when a record is deleted locally (e.g. a chat thread
+     * after its errand completes) so other machines remove it too.
+     */
+    public static void delete(String store, String id) {
+        if (!isConfigured()) return;
+        request("DELETE", "/" + store + "/" + urlEncode(id) + ".json", null);
+        setStamp(store, id, -1); // -1 = deleted: pull must not resurrect it
+    }
+
+    /**
      * Pushes several records of one store in one go (the controllers save
      * the whole store after each change). Rules per record:
      *  - changed record (stamp > 0): push and remember its stamp;
@@ -263,6 +274,8 @@ public final class CloudSync {
      * Last-known update stamp of one record, across runs. Lines look like
      * users|huiling|1796786437878. This is what makes last-write-wins
      * work: on startup the local stamp is compared against the cloud's.
+     * A stamp of -1 means the record was deleted locally and must not be
+     * resurrected by the next pull.
      */
     public static long stampOf(String store, String id) {
         String key = store + "|" + id;

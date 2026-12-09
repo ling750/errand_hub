@@ -9,8 +9,8 @@ E008|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1
 E009|huiling|yihan|asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Completed|1
 E010|huiling||asd|asd|KK4|KK12|2026-12-30 09:56|2.0|Pending|1
 E011|huiling||asd|asd|KK10|Faculty of Law|2026-12-22 15:00|2.0|Pending|1
-E012|huiling|yihan|asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Accepted|1
+E012|huiling|yihan|asasd|asdad|Main Library|Faculty of Pharmacy|2026-12-24 20:00|212.0|Completed|1
 E013|yihan|huiling|dd|dd|KK5|Same as pickup|2026-12-10 14:00|2.0|Accepted|1
-E014|huiling|yihan|12|12|Varsity Mall|KK8|2026-12-17 12:00|200.0|Accepted|0
+E014|huiling||12|12|Varsity Mall|KK8|2026-12-17 12:00|200.0|Cancelled|0
 E015|huiling||asdf|afd|Faculty of Law|UM Central|2026-12-18 12:00|122.0|Pending|0
 E016|huiling|yihan|12|12|KK4|Faculty of Computer Science & Information Technology|2026-12-11 09:00|200.0|Accepted|0

@@ -77,6 +77,38 @@ public class MessageController {
         }
     }
 
+    /**
+     * Deletes a whole errand's chat thread (called when the errand is
+     * completed and the chat is no longer usable). Compacts the arrays,
+     * rewrites the txt, and removes the records from the cloud too.
+     */
+    public void deleteByErrand(String errandId) {
+        int removed = 0;
+        for (int i = 0; i < messageCount; i++) {
+            if (!messages[i].getErrandId().equals(errandId)) continue;
+            CloudSync.delete(STORE, messages[i].getMessageId());
+            removed++;
+        }
+        if (removed == 0) return;
+        // compact: keep only messages of OTHER errands
+        int kept = 0;
+        for (int i = 0; i < messageCount; i++) {
+            if (!messages[i].getErrandId().equals(errandId)) {
+                messages[kept] = messages[i];
+                lineCache[kept] = lineCache[i];
+                updated[kept] = updated[i];
+                kept++;
+            }
+        }
+        for (int i = kept; i < messageCount; i++) {
+            messages[i] = null;
+            lineCache[i] = null;
+            updated[i] = 0;
+        }
+        messageCount = kept;
+        save();
+    }
+
     void save() {
         String[] lines = new String[messageCount];
         String[] ids = new String[messageCount];

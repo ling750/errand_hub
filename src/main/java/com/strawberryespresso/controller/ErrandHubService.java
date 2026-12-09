@@ -102,6 +102,7 @@ public class ErrandHubService {
         boolean applied = false;
         for (int i = 0; i < cloud.ids.length; i++) {
             long local = com.strawberryespresso.cloud.CloudSync.stampOf(store, cloud.ids[i]);
+            if (local == -1) continue; // deleted here; cloud copy stale (will match on DELETE)
             if (cloud.updated[i] <= local) continue; // local copy is current or newer
             if ("users".equals(store)) {
                 String avatar = com.strawberryespresso.cloud.CloudSync.avatarOf(cloud.raw[i]);
@@ -483,6 +484,9 @@ public class ErrandHubService {
             throw new BusinessRuleException(
                     "Errand " + errandId + " cannot be completed now (status: " + e.getStatus() + ").");
         }
+        // chat is only usable while the errand is Accepted - clear the
+        // thread (locally and in the cloud) once the work is done
+        messages.deleteByErrand(errandId);
     }
 
     // ---- requester cancels the errand (before completion/payment) ----
@@ -506,6 +510,9 @@ public class ErrandHubService {
             throw new BusinessRuleException(
                     "Errand " + errandId + " cannot be cancelled now (status: " + e.getStatus() + ").");
         }
+        // chat is only usable while the errand is Accepted - clear the
+        // thread (locally and in the cloud) on cancellation too
+        messages.deleteByErrand(errandId);
     }
 
     // ---- step 8: payment recorded (simulated) ----
