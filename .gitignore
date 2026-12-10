@@ -10,7 +10,7 @@ nbproject/private/
 .vscode/
 ai_log.txt
 skills-lock.json
-.report/
+report/
 
 # Maven build output
 target/
