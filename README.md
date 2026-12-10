@@ -5,6 +5,7 @@ WIX1002 Fundamentals of Programming Hackathon — Universiti Malaya, Semester 1 
 
 An AI-powered peer-to-peer platform where students post errands (parcel pickup, food pickup, groceries, item delivery, queuing) and other students complete them for flexible income.
 
+
 ## Requirements
 
 Before running the app, make sure you have:
@@ -66,11 +67,15 @@ The app uses a large language model for two features: the Intelligent Errand Pla
 
 **Important:** never commit your real API key. `config.txt` is already in `.gitignore`, and evaluators should copy `config.example.txt` → `config.txt` and paste their own key.
 
-## Weekly performance reports (AI)
+## Highlights of AI-Powered Features
+### Plan My Day (Intelligent Errand Planner)
+A runner with several accepted jobs can plan their route in one tap. The backend builds a deterministic fact sheet (travel minutes from the runner's detected location, deadlines, errands sharing the same pickup, drop-off chains) and sends it to the LLM, which returns an ordered plan as a plain-language numbered instruction list ("Go to Main Library (11 min); do E009 and E012 there — one stop covers both; done by ~15:10"). Java re-verifies every leg and deadline, groups same-pickup stops into single actions, and flags any deadline the route can't meet. If the AI service is down, the planner falls back to a deadline-first ordering and the app keeps working.
 
-Runners can generate a weekly performance report from the **Generate report** button at the top right of **My jobs** (GUI) or menu item 9 in the console. The report covers the current calendar week (Sunday–Saturday). Each report combines deterministic backend stats (earnings, completed errands, average rating, earnings by category, week-over-week deltas) with an AI-written narrative and coaching tips — the AI interprets the numbers, it never computes them.
+### Recommended Errands (Smart Matching)
+Open errands are ranked for each runner with a deterministic 100-point weighted score: proximity (travel time from the runner's detected current location, with a manual override and a choice of walking/cycling/driving), workload, payment, urgency, deadline feasibility, and the requester's rating. The AI contributes only a short verdict ("near pickup", "great pick — close and pays well") prepended to the facts line, so the score, times and price shown to the runner can never be altered or invented by the AI.
 
-Each runner keeps ONE report — the latest one. Generating again overwrites the previous report (files and cloud record). If nothing new was completed, paid or rated since the stored report, generation short-circuits: the stored report is shown as-is and the AI is not called again. **View latest report** (menu item 10 in the console) re-opens the stored report without generating. Reports are saved as `reports/report_<runnerId>_<weekStart>.txt` plus a styled `.html` twin that opens in any browser (charts and avatar are embedded, works offline); the generated report popup can open it directly. When cloud sync is enabled, the latest report syncs across machines like the rest of the data. Without an AI key the report still generates with built-in text marked `[offline mode]`.
+### Weekly Performance Report 
+Runners generate a weekly report (Sunday–Saturday) from My jobs in the GUI or the console menu. Java computes the scorecard (earnings, completed errands, average rating, earnings by category, week-over-week deltas); the AI writes a narrative and three coaching tips interpreting those numbers, never computing them. Each runner keeps one latest report — regenerating overwrites it, unchanged data short-circuits with zero AI calls, and View latest report reopens it. Reports are saved to reports/report_<runnerId>_<weekStart>.txt plus a self-contained .html twin (charts embedded, opens in any browser, works offline) and sync across machines with cloud sync. Without an AI key it still generates, marked [offline mode]
 
 ## Project structure
 
